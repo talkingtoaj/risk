@@ -31,9 +31,10 @@ class GameState:
         self.turn_count = 0
         self.selected_map_type: Optional[MapType] = None
     
-    def set_selected_map(self, map_type: MapType) -> None:
+    def set_selected_map(self, map_type: MapType, ai_player_count: int = 1) -> None:
         """Set the selected map type and transition to setup phase."""
         self.selected_map_type = map_type
+        self.ai_player_count = ai_player_count
         self.phase = GamePhase.SETUP
         self.initialize_game()
     
@@ -51,7 +52,7 @@ class GameState:
         
         # Set up default players
         print("Setting up players...")
-        self.player_manager.setup_default_players()
+        self.player_manager.setup_default_players(self.ai_player_count)
         players = self.player_manager.get_all_players()
         for player in players:
             print(f"  {player.name} ({player.player_type.value})")

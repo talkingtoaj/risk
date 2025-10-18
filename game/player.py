@@ -26,6 +26,10 @@ class Player:
 class PlayerManager:
     """Manages players in the game."""
     
+    # AI player configuration
+    AI_COLORS = [(0, 0, 255), (0, 255, 0), (255, 255, 0), (255, 0, 255)]  # Blue, Green, Yellow, Purple
+    AI_NAMES = ["Bot Alpha", "Bot Beta", "Bot Gamma", "Bot Delta"]
+    
     def __init__(self):
         self.players: List[Player] = []
         self.current_player_index: int = 0
@@ -67,8 +71,12 @@ class PlayerManager:
         """Get all AI players."""
         return [p for p in self.players if p.player_type == PlayerType.AI]
     
-    def setup_default_players(self) -> None:
+    def setup_default_players(self, num_ai_players: int = 1) -> None:
         """Set up default players for testing."""
+        # Clear existing players
+        self.players.clear()
+        self.current_player_index = 0
+        
         # Add a human player
         human_player = Player(
             id="player1",
@@ -78,11 +86,12 @@ class PlayerManager:
         )
         self.add_player(human_player)
         
-        # Add an AI player
-        ai_player = Player(
-            id="ai1",
-            name="AI Player",
-            player_type=PlayerType.AI,
-            color=(0, 0, 255)  # Blue
-        )
-        self.add_player(ai_player)
+        # Add AI players
+        for i in range(num_ai_players):
+            ai_player = Player(
+                id=f"ai{i + 1}",
+                name=self.AI_NAMES[i],
+                player_type=PlayerType.AI,
+                color=self.AI_COLORS[i]
+            )
+            self.add_player(ai_player)

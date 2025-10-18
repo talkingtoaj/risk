@@ -11,7 +11,7 @@ from game.continent import Continent
 class Renderer:
     """Handles all pygame rendering for the game."""
     
-    def __init__(self, width: int = 800, height: int = 600):
+    def __init__(self, width: int = 800, height: int = 780):  # Increased height by 30% (600 * 1.3 = 780)
         pygame.init()
         self.width = width
         self.height = height

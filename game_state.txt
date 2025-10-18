@@ -1,44 +1,61 @@
-Turn: 40
+Turn: 60
 Current Player: Player 1
 Phase: playing
 Winner: null
 
 Territories:
-  North (A): 2 armies, owner: player1
-  Northeast (B): 5 armies, owner: player1
-  East (C): 4 armies, owner: player1
-  Southeast (D): 3 armies, owner: player1
-  South (E): 6 armies, owner: player1
-  Southwest (F): 2 armies, owner: player1
-  West (G): 1 armies, owner: player1
-  Northwest (H): 2 armies, owner: ai1
-  Center (I): 6 armies, owner: player1
+  Alpha (A): 6 armies, owner: player1
+  Beta (B): 8 armies, owner: player1
+  Gamma (C): 2 armies, owner: player1
+  Delta (D): 2 armies, owner: player1
+  Epsilon (E): 5 armies, owner: ai1
+  Zeta (F): 4 armies, owner: player1
+  Eta (G): 7 armies, owner: player1
+  Theta (H): 5 armies, owner: player1
+  Iota (I): 3 armies, owner: player1
+  Kappa (J): 1 armies, owner: player1
+  Lambda (K): 3 armies, owner: player1
+  Mu (L): 3 armies, owner: player1
 
 Available Actions:
-  0: Attack Northwest from North with 1 armies
-  1: Attack Northwest from Center with 3 armies
-  2: Reinforce Northeast from North with 1 armies
-  3: Reinforce Center from North with 1 armies
-  4: Reinforce Center from Northeast with 4 armies
-  5: Reinforce North from Northeast with 4 armies
-  6: Reinforce East from Northeast with 4 armies
-  7: Reinforce Northeast from East with 3 armies
-  8: Reinforce Center from East with 3 armies
-  9: Reinforce Southeast from East with 3 armies
-  10: Reinforce Center from Southeast with 2 armies
-  11: Reinforce East from Southeast with 2 armies
-  12: Reinforce South from Southeast with 2 armies
-  13: Reinforce Southwest from South with 5 armies
-  14: Reinforce Center from South with 5 armies
-  15: Reinforce Southeast from South with 5 armies
-  16: Reinforce West from Southwest with 1 armies
-  17: Reinforce Center from Southwest with 1 armies
-  18: Reinforce South from Southwest with 1 armies
-  19: Reinforce West from Center with 5 armies
-  20: Reinforce Southwest from Center with 5 armies
-  21: Reinforce Southeast from Center with 5 armies
-  22: Reinforce South from Center with 5 armies
-  23: Reinforce Northeast from Center with 5 armies
-  24: Reinforce North from Center with 5 armies
-  25: Reinforce East from Center with 5 armies
-  26: End turn
+  0: Attack Epsilon from Delta with 1 armies
+  1: Attack Epsilon from Zeta with 3 armies
+  2: Attack Epsilon from Lambda with 2 armies
+  3: Attack Epsilon from Mu with 2 armies
+  4: Reinforce Theta from Alpha with 5 armies
+  5: Reinforce Beta from Alpha with 5 armies
+  6: Reinforce Iota from Alpha with 5 armies
+  7: Reinforce Alpha from Beta with 7 armies
+  8: Reinforce Kappa from Beta with 7 armies
+  9: Reinforce Gamma from Beta with 7 armies
+  10: Reinforce Iota from Beta with 7 armies
+  11: Reinforce Delta from Gamma with 1 armies
+  12: Reinforce Kappa from Gamma with 1 armies
+  13: Reinforce Beta from Gamma with 1 armies
+  14: Reinforce Lambda from Gamma with 1 armies
+  15: Reinforce Gamma from Delta with 1 armies
+  16: Reinforce Lambda from Delta with 1 armies
+  17: Reinforce Eta from Zeta with 3 armies
+  18: Reinforce Mu from Zeta with 3 armies
+  19: Reinforce Mu from Eta with 6 armies
+  20: Reinforce Zeta from Eta with 6 armies
+  21: Reinforce Theta from Eta with 6 armies
+  22: Reinforce Iota from Eta with 6 armies
+  23: Reinforce Eta from Theta with 4 armies
+  24: Reinforce Alpha from Theta with 4 armies
+  25: Reinforce Iota from Theta with 4 armies
+  26: Reinforce Alpha from Iota with 2 armies
+  27: Reinforce Mu from Iota with 2 armies
+  28: Reinforce Eta from Iota with 2 armies
+  29: Reinforce Theta from Iota with 2 armies
+  30: Reinforce Beta from Iota with 2 armies
+  31: Reinforce Kappa from Iota with 2 armies
+  32: Reinforce Mu from Lambda with 2 armies
+  33: Reinforce Delta from Lambda with 2 armies
+  34: Reinforce Gamma from Lambda with 2 armies
+  35: Reinforce Kappa from Lambda with 2 armies
+  36: Reinforce Eta from Mu with 2 armies
+  37: Reinforce Iota from Mu with 2 armies
+  38: Reinforce Lambda from Mu with 2 armies
+  39: Reinforce Zeta from Mu with 2 armies
+  40: End turn

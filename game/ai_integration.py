@@ -44,6 +44,9 @@ class AIIntegration:
             winner=ai_game_state.winner,
             territories=ai_game_state.territories,
             players=ai_game_state.players,
+            continents=ai_game_state.continents,
+            continent_ownership=ai_game_state.continent_ownership,
+            continent_control_percentage=ai_game_state.continent_control_percentage,
             unmoved_armies=ai_game_state.unmoved_armies,
             available_actions=tuple(available_actions)
         )
@@ -84,6 +87,9 @@ class AIIntegration:
                 winner=ai_game_state.winner,
                 territories=ai_game_state.territories,
                 players=ai_game_state.players,
+                continents=ai_game_state.continents,
+                continent_ownership=ai_game_state.continent_ownership,
+                continent_control_percentage=ai_game_state.continent_control_percentage,
                 unmoved_armies=ai_game_state.unmoved_armies,
                 available_actions=tuple(available_actions)
             )
@@ -92,9 +98,14 @@ class AIIntegration:
         
         return False
     
-    def setup_default_ai(self) -> None:
-        """Set up default random AI"""
-        random_ai = RandomAI(additional_action_chance=0.7)
-        # Register with the actual AI player ID
-        random_ai.agent_id = "ai1"  # Match the player ID from player.py
-        self.register_ai_agent(random_ai)
+    def setup_default_ai(self, num_ai_players: int = 1) -> None:
+        """Set up default random AI for multiple players"""
+        # Clear existing AI agents
+        self.ai_agents.clear()
+        
+        # Create and register AI agents for each AI player
+        for i in range(num_ai_players):
+            ai_id = f"ai{i + 1}"
+            random_ai = RandomAI(additional_action_chance=0.7)
+            random_ai.agent_id = ai_id
+            self.register_ai_agent(random_ai)

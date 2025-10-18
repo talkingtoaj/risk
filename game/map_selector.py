@@ -10,10 +10,11 @@ from .map import MapType, Map
 class MapSelector:
     """Handles map selection UI and logic."""
     
-    def __init__(self, width: int = 800, height: int = 600):
+    def __init__(self, width: int = 800, height: int = 780):  # Increased height by 30% (600 * 1.3 = 780)
         self.width = width
         self.height = height
         self.selected_map: Optional[MapType] = None
+        self.ai_player_count: int = 1  # Default to 1 AI player
         
         # Map information
         self.map_info = {
@@ -62,6 +63,21 @@ class MapSelector:
         self.option_width = 600
         self.option_x = (width - self.option_width) // 2
         
+        # AI Player Selector layout
+        self.ai_selector_y = self.option_start_y + len(MapType) * (self.option_height + self.option_spacing) + 30
+        self.ai_selector_height = 60
+        self.ai_selector_width = 400
+        self.ai_selector_x = (width - self.ai_selector_width) // 2
+        
+        # Button layout
+        self.button_width = 40
+        self.button_height = 40
+        self.button_y = self.ai_selector_y + (self.ai_selector_height - self.button_height) // 2
+        
+        # Calculate button positions
+        self.minus_button_x = self.ai_selector_x + 20
+        self.plus_button_x = self.ai_selector_x + self.ai_selector_width - self.button_width - 20
+        
         # Calculate option positions
         self.option_rects = []
         for i, map_type in enumerate(MapType):
@@ -81,16 +97,41 @@ class MapSelector:
             elif event.key == pygame.K_3:
                 self.selected_map = MapType.COMPLEX_NETWORK
                 return True
+            elif event.key == pygame.K_5:  # Decrement AI count
+                self.ai_player_count = max(1, self.ai_player_count - 1)
+                return False
+            elif event.key == pygame.K_6:  # Increment AI count
+                self.ai_player_count = min(4, self.ai_player_count + 1)
+                return False
+            elif event.key == pygame.K_MINUS:  # Alternative decrement
+                self.ai_player_count = max(1, self.ai_player_count - 1)
+                return False
+            elif event.key == pygame.K_PLUS or event.key == pygame.K_EQUALS:  # Alternative increment
+                self.ai_player_count = min(4, self.ai_player_count + 1)
+                return False
             elif event.key == pygame.K_ESCAPE:
                 return False  # Exit game
         
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:  # Left click
                 mouse_pos = event.pos
+                
+                # Check map option clicks
                 for map_type, rect in self.option_rects:
                     if rect.collidepoint(mouse_pos):
                         self.selected_map = map_type
                         return True
+                
+                # Check AI selector button clicks
+                minus_rect = pygame.Rect(self.minus_button_x, self.button_y, self.button_width, self.button_height)
+                plus_rect = pygame.Rect(self.plus_button_x, self.button_y, self.button_width, self.button_height)
+                
+                if minus_rect.collidepoint(mouse_pos):
+                    self.ai_player_count = max(1, self.ai_player_count - 1)
+                    return False
+                elif plus_rect.collidepoint(mouse_pos):
+                    self.ai_player_count = min(4, self.ai_player_count + 1)
+                    return False
         
         return False
     
@@ -107,6 +148,7 @@ class MapSelector:
         instructions = [
             "Choose your battlefield:",
             "Press 1, 2, or 3 to select, or click on a map option",
+            "Click +/- buttons or press 5/6 to adjust AI players (1-4)",
             "Press ESC to exit"
         ]
         
@@ -118,6 +160,9 @@ class MapSelector:
         # Map options
         for i, (map_type, rect) in enumerate(self.option_rects):
             self._render_map_option(screen, map_type, rect, i + 1)
+        
+        # AI Player Selector
+        self._render_ai_selector(screen)
         
         # Update the display
         pygame.display.flip()
@@ -200,6 +245,46 @@ class MapSelector:
             y = preview_y + (territory.y - min_y) * scale
             pygame.draw.circle(screen, self.colors['text'], (int(x), int(y)), 3)
     
+    def _render_ai_selector(self, screen: pygame.Surface) -> None:
+        """Render the AI player count selector."""
+        rect = pygame.Rect(self.ai_selector_x, self.ai_selector_y, self.ai_selector_width, self.ai_selector_height)
+        
+        # Background
+        pygame.draw.rect(screen, self.colors['option_bg'], rect)
+        pygame.draw.rect(screen, self.colors['option_border'], rect, 2)
+        
+        # Label
+        label_text = self.font_option.render("AI Players:", True, self.colors['text'])
+        label_rect = label_text.get_rect(midleft=(rect.x + 80, rect.y + rect.height // 2))
+        screen.blit(label_text, label_rect)
+        
+        # Count display
+        count_text = self.font_option.render(str(self.ai_player_count), True, self.colors['option_selected'])
+        count_rect = count_text.get_rect(center=(rect.centerx, rect.y + rect.height // 2))
+        screen.blit(count_text, count_rect)
+        
+        # Minus button
+        minus_rect = pygame.Rect(self.minus_button_x, self.button_y, self.button_width, self.button_height)
+        pygame.draw.rect(screen, self.colors['option_bg'], minus_rect)
+        pygame.draw.rect(screen, self.colors['option_border'], minus_rect, 2)
+        
+        minus_text = self.font_option.render("-", True, self.colors['text'])
+        minus_text_rect = minus_text.get_rect(center=minus_rect.center)
+        screen.blit(minus_text, minus_text_rect)
+        
+        # Plus button
+        plus_rect = pygame.Rect(self.plus_button_x, self.button_y, self.button_width, self.button_height)
+        pygame.draw.rect(screen, self.colors['option_bg'], plus_rect)
+        pygame.draw.rect(screen, self.colors['option_border'], plus_rect, 2)
+        
+        plus_text = self.font_option.render("+", True, self.colors['text'])
+        plus_text_rect = plus_text.get_rect(center=plus_rect.center)
+        screen.blit(plus_text, plus_text_rect)
+    
     def get_selected_map(self) -> Optional[MapType]:
         """Get the currently selected map type."""
         return self.selected_map
+    
+    def get_ai_player_count(self) -> int:
+        """Get the currently selected AI player count."""
+        return self.ai_player_count

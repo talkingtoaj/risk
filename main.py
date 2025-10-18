@@ -34,7 +34,7 @@ class BattleGame:
         
         # Initialize AI integration
         self.ai_integration = AIIntegration()
-        self.ai_integration.setup_default_ai()
+        # AI will be set up when map is selected with player count
         
         # File control system
         self.file_control_enabled = True
@@ -88,11 +88,17 @@ class BattleGame:
         elif self.game_state.phase == GamePhase.MAP_SELECTION:
             # Handle map selection
             if event.key == pygame.K_1:
-                self.game_state.set_selected_map(MapType.SIMPLE_RING)
+                ai_count = self.map_selector.get_ai_player_count()
+                self.game_state.set_selected_map(MapType.SIMPLE_RING, ai_count)
+                self.ai_integration.setup_default_ai(ai_count)
             elif event.key == pygame.K_2:
-                self.game_state.set_selected_map(MapType.CROSS_PATTERN)
+                ai_count = self.map_selector.get_ai_player_count()
+                self.game_state.set_selected_map(MapType.CROSS_PATTERN, ai_count)
+                self.ai_integration.setup_default_ai(ai_count)
             elif event.key == pygame.K_3:
-                self.game_state.set_selected_map(MapType.COMPLEX_NETWORK)
+                ai_count = self.map_selector.get_ai_player_count()
+                self.game_state.set_selected_map(MapType.COMPLEX_NETWORK, ai_count)
+                self.ai_integration.setup_default_ai(ai_count)
         elif self.game_state.phase == GamePhase.PLAYING:
             # Handle game controls
             if event.key == pygame.K_SPACE:
@@ -119,8 +125,11 @@ class BattleGame:
                 map_selected = self.map_selector.handle_event(event)
                 if map_selected:
                     selected_map = self.map_selector.get_selected_map()
+                    ai_count = self.map_selector.get_ai_player_count()
                     if selected_map:
-                        self.game_state.set_selected_map(selected_map)
+                        self.game_state.set_selected_map(selected_map, ai_count)
+                        # Set up AI integration with the correct number of players
+                        self.ai_integration.setup_default_ai(ai_count)
             elif self.game_state.phase == GamePhase.PLAYING:
                 # Handle territory clicks
                 territory = self.renderer.get_territory_at_position(event.pos, self.game_state.map)
@@ -461,6 +470,7 @@ class BattleGame:
         """Restart the game."""
         print("Restarting game...")
         self.game_state = GameState()
+        self.map_selector = MapSelector()  # Reset map selector to default AI count
         self.selected_territory = None
         self.previous_action_source_territory = None
         self.previous_action_target_territory = None
