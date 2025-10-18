@@ -4,6 +4,7 @@ A turn-based strategy game inspired by RISK, built with pygame and Python. Featu
 
 ## Features
 
+- **Map Selection**: Choose from 3 different map layouts before starting the game
 - **Graph-based map system**: Territories are represented as nodes with connections as edges
 - **Turn-based gameplay**: Classic strategy game mechanics
 - **Advanced AI system**: Clean, extensible AI interface with action-based interactions
@@ -34,10 +35,18 @@ python main.py
 
 ## Game Controls
 
-### Pygame Controls
+### Map Selection
+When the game starts, you'll see a map selection screen:
+- **Press 1**: Select Simple Ring map (6 territories, easy)
+- **Press 2**: Select Cross Pattern map (9 territories, medium)  
+- **Press 3**: Select Complex Network map (12 territories, hard)
+- **Click**: Click on any map option to select it
+- **Escape**: Exit the game
+
+### Pygame Controls (During Game)
 - **Left Click**: Select territories and attack
 - **Space**: End turn (or trigger AI move)
-- **R**: Restart game
+- **R**: Restart game (returns to map selection)
 - **F**: Toggle file control on/off
 - **Escape**: Quit game
 
@@ -57,14 +66,21 @@ The game can also be controlled via text files for testing and debugging:
 
 ## How to Play
 
-1. **Objective**: Conquer all territories on the map
-2. **Turn Structure**: 
+1. **Map Selection**: Choose your battlefield from 3 different map layouts
+2. **Objective**: Conquer all territories on the map
+3. **Turn Structure**: 
    - Select a territory you own (must have 2+ armies)
    - Click on an adjacent enemy territory to attack
    - Attack with maximum armies (up to 3, simplified combat)
    - End your turn with Space
-3. **Combat**: Dice-based system determines casualties
-4. **Victory**: Own all territories to win
+4. **Combat**: Dice-based system determines casualties
+5. **Victory**: Own all territories to win
+
+## Map Types
+
+- **Simple Ring**: 6 territories in a circular pattern. Perfect for beginners.
+- **Cross Pattern**: 9 territories with a central hub. Strategic positioning is key.
+- **Complex Network**: 12 territories with intricate connections. For experienced players.
 
 ## AI Interface System
 
@@ -115,7 +131,8 @@ battle/
 ├── main.py                    # Game entry point with file control
 ├── game/
 │   ├── game_state.py          # Core game logic
-│   ├── map.py                # Graph-based map system
+│   ├── map.py                # Graph-based map system with multiple layouts
+│   ├── map_selector.py       # Map selection UI and logic
 │   ├── player.py             # Player management
 │   ├── ai.py                 # Legacy AI system
 │   ├── ai_interface.py       # New AI interface data structures
@@ -159,15 +176,22 @@ python -m pytest tests/ -v
 - Real-time game state inspection
 - Hybrid pygame + file control interface
 
+✅ **Phase 3 Complete**: Map Selection System
+- Map selector UI with 3 different map layouts
+- Simple Ring, Cross Pattern, and Complex Network maps
+- Keyboard and mouse controls for map selection
+- Visual map previews in selection screen
+- Seamless integration with existing game flow
+
 ## Next Steps
 
-The game now has a solid foundation with advanced AI capabilities. Future enhancements could include:
+The game now has a solid foundation with advanced AI capabilities and map variety. Future enhancements could include:
 
 - **Strategic AI**: More sophisticated AI strategies beyond random moves
 - **Reinforce phase**: Army movement between territories
 - **Better graphics**: Animations, better territory visualization
 - **Sound effects**: Combat sounds, UI feedback
-- **Different map layouts**: Various map configurations
+- **More map layouts**: Additional map configurations
 - **Save/load functionality**: Game state persistence
 - **Multiplayer over network**: Online multiplayer support
 - **Tournament mode**: AI vs AI competitions

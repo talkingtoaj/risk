@@ -3,15 +3,19 @@ Core game state management for the battle game.
 """
 from typing import Optional, Dict, List
 from enum import Enum
-from .map import Map, Territory
+from .map import Map, Territory, MapType
 from .player import Player, PlayerManager, PlayerType
 from .ai import AIManager
+from .army_calculator import calculate_total_armies, get_army_breakdown
+from .army_distributor import distribute_armies_randomly, apply_army_distribution
 
 
 class GamePhase(Enum):
     """Phases of the game."""
+    MAP_SELECTION = "map_selection"
     SETUP = "setup"
     PLAYING = "playing"
+    ARMY_DISTRIBUTION = "army_distribution"
     GAME_OVER = "game_over"
 
 
@@ -22,17 +26,27 @@ class GameState:
         self.map = Map()
         self.player_manager = PlayerManager()
         self.ai_manager = AIManager()
-        self.phase = GamePhase.SETUP
+        self.phase = GamePhase.MAP_SELECTION
         self.winner: Optional[Player] = None
         self.turn_count = 0
+        self.selected_map_type: Optional[MapType] = None
+    
+    def set_selected_map(self, map_type: MapType) -> None:
+        """Set the selected map type and transition to setup phase."""
+        self.selected_map_type = map_type
+        self.phase = GamePhase.SETUP
+        self.initialize_game()
     
     def initialize_game(self) -> None:
-        """Initialize the game with default settings."""
+        """Initialize the game with the selected map."""
+        if not self.selected_map_type:
+            raise ValueError("No map selected. Call set_selected_map() first.")
+        
         print("=== BATTLE GAME INITIALIZATION ===")
         
         # Create the map
-        print("Creating map...")
-        self.map.create_simple_map()
+        print(f"Creating {self.selected_map_type.value} map...")
+        self.map.create_map(self.selected_map_type)
         print(f"Map created with {len(self.map.get_all_territories())} territories")
         
         # Set up default players
@@ -95,8 +109,41 @@ class GameState:
     
     def next_turn(self) -> Player:
         """Move to the next player's turn."""
+        # Calculate and distribute armies for the current player before moving to next
+        current_player = self.get_current_player()
+        if current_player:
+            self._distribute_armies_for_player(current_player)
+        
         self.turn_count += 1
         return self.player_manager.next_turn()
+    
+    def _distribute_armies_for_player(self, player: Player) -> None:
+        """Distribute armies for a player at the start of their turn."""
+        # Calculate total armies
+        total_armies = calculate_total_armies(player.id, self)
+        breakdown = get_army_breakdown(player.id, self)
+        
+        print(f"\n=== ARMY DISTRIBUTION FOR {player.name.upper()} ===")
+        print(f"Territories owned: {breakdown['territories_owned']}")
+        print(f"Base armies: {breakdown['base_armies']}")
+        print(f"Continent bonus: {breakdown['continent_bonus']}")
+        print(f"Total armies: {breakdown['total_armies']}")
+        
+        if breakdown['controlled_continents']:
+            print(f"Controlled continents: {', '.join(breakdown['controlled_continents'])}")
+        
+        if total_armies > 0:
+            # Distribute armies randomly
+            armies_per_territory = distribute_armies_randomly(player.id, total_armies, self)
+            apply_army_distribution(player.id, armies_per_territory, self)
+            
+            print("Army distribution:")
+            for territory_id, armies_added in armies_per_territory.items():
+                territory = self.map.get_territory(territory_id)
+                if territory and armies_added > 0:
+                    print(f"  {territory.name} ({territory_id}): +{armies_added} armies")
+        
+        print("=" * 50)
     
     def can_attack(self, from_territory_id: str, to_territory_id: str, player_id: str) -> bool:
         """Check if a player can attack from one territory to another."""
@@ -196,12 +243,14 @@ class GameState:
     
     def get_game_status(self) -> Dict:
         """Get current game status information."""
+        current_player = self.get_current_player()
         status = {
             "phase": self.phase.value,
-            "current_player": self.get_current_player().name if self.get_current_player() else None,
+            "current_player": current_player.name if current_player else None,
             "turn_count": self.turn_count,
             "winner": self.winner.name if self.winner else None,
-            "territories": {}
+            "territories": {},
+            "continents": {}
         }
         
         # Add territory information
@@ -214,4 +263,21 @@ class GameState:
                 "y": territory.y
             }
         
+        # Add continent information for current player
+        if current_player:
+            continent_info = self._get_player_continent_info(current_player.id)
+            status["continents"] = continent_info
+        
         return status
+    
+    def _get_player_continent_info(self, player_id: str) -> Dict:
+        """Get continent information for a specific player."""
+        controlled_continents = self.map.get_continents_by_owner(player_id)
+        total_bonus = sum(continent.bonus_armies for continent in controlled_continents)
+        territories_owned = len(self.map.get_territories_by_owner(player_id))
+        
+        return {
+            "controlled": [continent.name for continent in controlled_continents],
+            "total_bonus": total_bonus,
+            "territories_owned": territories_owned
+        }

@@ -5,6 +5,7 @@ import pygame
 from typing import Dict, List, Tuple, Optional
 from game.map import Map, Territory
 from game.player import Player
+from game.continent import Continent
 
 
 class Renderer:
@@ -40,7 +41,7 @@ class Renderer:
         """Render the entire game state."""
         self.screen.fill(self.colors['background'])
         
-        # Render connections first (so they appear behind territories)
+        # Render connections (so they appear behind territories)
         self._render_connections(game_map)
         
         # Render territories
@@ -59,17 +60,20 @@ class Renderer:
             for connected_id in connected_territories:
                 connected_territory = game_map.get_territory(connected_id)
                 if connected_territory:
+                    # Determine connection color based on continent
+                    connection_color = self._get_connection_color(territory.id, connected_id, game_map)
+                    
                     # Draw line between territories
                     start_pos = (territory.x, territory.y)
                     end_pos = (connected_territory.x, connected_territory.y)
-                    pygame.draw.line(self.screen, self.colors['connection'], start_pos, end_pos, 2)
+                    pygame.draw.line(self.screen, connection_color, start_pos, end_pos, 2)
     
     def _render_territories(self, game_map: Map) -> None:
         """Render all territories on the map."""
         for territory in game_map.get_all_territories():
-            self._render_territory(territory)
+            self._render_territory(territory, game_map)
     
-    def _render_territory(self, territory: Territory) -> None:
+    def _render_territory(self, territory: Territory, game_map: Map) -> None:
         """Render a single territory."""
         # Determine territory color based on owner
         if territory.owner:
@@ -85,7 +89,10 @@ class Renderer:
         
         # Draw territory circle
         pygame.draw.circle(self.screen, color, (territory.x, territory.y), self.territory_radius)
-        pygame.draw.circle(self.screen, self.colors['territory_border'], (territory.x, territory.y), self.territory_radius, 3)
+        
+        # Draw territory border with continent color
+        border_color = self._get_territory_border_color(territory.id, game_map)
+        pygame.draw.circle(self.screen, border_color, (territory.x, territory.y), self.territory_radius, 3)
         
         # Draw territory name
         name_text = self.font_small.render(territory.name, True, self.colors['text'])
@@ -115,12 +122,72 @@ class Renderer:
         phase_surface = self.font_medium.render(phase_text, True, self.colors['text'])
         self.screen.blit(phase_surface, (10, 70))
         
+        # Continent information (if available)
+        if 'continents' in game_status:
+            self._render_continent_info(game_status['continents'], current_player)
+        
         # Winner announcement
         if game_status.get('winner'):
             winner_text = f"Winner: {game_status['winner']}!"
             winner_surface = self.font_large.render(winner_text, True, (255, 255, 0))
             winner_rect = winner_surface.get_rect(center=(self.width // 2, 50))
             self.screen.blit(winner_surface, winner_rect)
+    
+    def _render_continent_info(self, continent_info: Dict, current_player: Optional[Player]) -> None:
+        """Render continent control information."""
+        if not current_player:
+            return
+        
+        y_offset = 100
+        title_text = "Continent Control:"
+        title_surface = self.font_medium.render(title_text, True, self.colors['text'])
+        self.screen.blit(title_surface, (10, y_offset))
+        y_offset += 30
+        
+        # Show controlled continents
+        controlled_continents = continent_info.get('controlled', [])
+        if controlled_continents:
+            controlled_text = f"Controlled: {', '.join(controlled_continents)}"
+            controlled_surface = self.font_small.render(controlled_text, True, (0, 255, 0))
+            self.screen.blit(controlled_surface, (10, y_offset))
+            y_offset += 25
+        
+        # Show continent bonuses
+        total_bonus = continent_info.get('total_bonus', 0)
+        if total_bonus > 0:
+            bonus_text = f"Continent Bonus: +{total_bonus} armies"
+            bonus_surface = self.font_small.render(bonus_text, True, (255, 255, 0))
+            self.screen.blit(bonus_surface, (10, y_offset))
+            y_offset += 25
+        
+        # Show territories owned
+        territories_owned = continent_info.get('territories_owned', 0)
+        territories_text = f"Territories: {territories_owned}"
+        territories_surface = self.font_small.render(territories_text, True, self.colors['text'])
+        self.screen.blit(territories_surface, (10, y_offset))
+    
+    def _get_connection_color(self, territory1_id: str, territory2_id: str, game_map: Map) -> Tuple[int, int, int]:
+        """Get the color for a connection between two territories."""
+        continent1 = game_map.get_continent_for_territory(territory1_id)
+        continent2 = game_map.get_continent_for_territory(territory2_id)
+        
+        # If both territories are in the same continent, use continent color
+        if continent1 and continent2 and continent1.id == continent2.id:
+            return continent1.color
+        
+        # Otherwise, use default connection color
+        return self.colors['connection']
+    
+    def _get_territory_border_color(self, territory_id: str, game_map: Map) -> Tuple[int, int, int]:
+        """Get the border color for a territory based on its continent."""
+        continent = game_map.get_continent_for_territory(territory_id)
+        
+        # If territory is in a continent, use continent color
+        if continent:
+            return continent.color
+        
+        # Otherwise, use default border color
+        return self.colors['territory_border']
     
     def get_territory_at_position(self, pos: Tuple[int, int], game_map: Map) -> Optional[Territory]:
         """Get territory at the given screen position."""

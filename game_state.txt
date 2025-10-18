@@ -1,19 +1,44 @@
-Turn: 2
+Turn: 40
 Current Player: Player 1
 Phase: playing
 Winner: null
 
 Territories:
-  North (A): 3 armies, owner: player1
-  Northeast (B): 1 armies, owner: ai1
-  Southeast (C): 4 armies, owner: ai1
-  South (D): 1 armies, owner: ai1
-  Southwest (E): 2 armies, owner: player1
-  Northwest (F): 1 armies, owner: ai1
+  North (A): 2 armies, owner: player1
+  Northeast (B): 5 armies, owner: player1
+  East (C): 4 armies, owner: player1
+  Southeast (D): 3 armies, owner: player1
+  South (E): 6 armies, owner: player1
+  Southwest (F): 2 armies, owner: player1
+  West (G): 1 armies, owner: player1
+  Northwest (H): 2 armies, owner: ai1
+  Center (I): 6 armies, owner: player1
 
 Available Actions:
-  0: Attack Northwest from North with 2 armies
-  1: Attack Northeast from North with 2 armies
-  2: Attack South from Southwest with 1 armies
-  3: Attack Northwest from Southwest with 1 armies
-  4: End turn
+  0: Attack Northwest from North with 1 armies
+  1: Attack Northwest from Center with 3 armies
+  2: Reinforce Northeast from North with 1 armies
+  3: Reinforce Center from North with 1 armies
+  4: Reinforce Center from Northeast with 4 armies
+  5: Reinforce North from Northeast with 4 armies
+  6: Reinforce East from Northeast with 4 armies
+  7: Reinforce Northeast from East with 3 armies
+  8: Reinforce Center from East with 3 armies
+  9: Reinforce Southeast from East with 3 armies
+  10: Reinforce Center from Southeast with 2 armies
+  11: Reinforce East from Southeast with 2 armies
+  12: Reinforce South from Southeast with 2 armies
+  13: Reinforce Southwest from South with 5 armies
+  14: Reinforce Center from South with 5 armies
+  15: Reinforce Southeast from South with 5 armies
+  16: Reinforce West from Southwest with 1 armies
+  17: Reinforce Center from Southwest with 1 armies
+  18: Reinforce South from Southwest with 1 armies
+  19: Reinforce West from Center with 5 armies
+  20: Reinforce Southwest from Center with 5 armies
+  21: Reinforce Southeast from Center with 5 armies
+  22: Reinforce South from Center with 5 armies
+  23: Reinforce Northeast from Center with 5 armies
+  24: Reinforce North from Center with 5 armies
+  25: Reinforce East from Center with 5 armies
+  26: End turn
