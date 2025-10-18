@@ -1,0 +1,19 @@
+Turn: 2
+Current Player: Player 1
+Phase: playing
+Winner: null
+
+Territories:
+  North (A): 3 armies, owner: player1
+  Northeast (B): 1 armies, owner: ai1
+  Southeast (C): 4 armies, owner: ai1
+  South (D): 1 armies, owner: ai1
+  Southwest (E): 2 armies, owner: player1
+  Northwest (F): 1 armies, owner: ai1
+
+Available Actions:
+  0: Attack Northwest from North with 2 armies
+  1: Attack Northeast from North with 2 armies
+  2: Attack South from Southwest with 1 armies
+  3: Attack Northwest from Southwest with 1 armies
+  4: End turn

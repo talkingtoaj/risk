@@ -1,0 +1,3 @@
+"""
+Battle Game - Test module
+"""
