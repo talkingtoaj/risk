@@ -54,7 +54,7 @@ class Renderer:
         # Render UI
         self._render_ui(current_player, game_status)
         
-        pygame.display.flip()
+        # Don't flip here - let main loop handle it after animations
     
     def _render_connections(self, game_map: Map) -> None:
         """Render connections between territories."""
@@ -204,6 +204,23 @@ class Renderer:
                 return territory
         
         return None
+    
+    def get_player_color(self, player_id: str, game_map: Map) -> Tuple[int, int, int]:
+        """Get the color for a player by their ID."""
+        # This is a simplified version - in a real implementation,
+        # you'd want to pass the player manager or game state
+        if player_id == "player1":
+            return (255, 0, 0)  # Red for human player
+        elif player_id == "ai1":
+            return (0, 0, 255)  # Blue
+        elif player_id == "ai2":
+            return (0, 255, 0)  # Green
+        elif player_id == "ai3":
+            return (255, 255, 0)  # Yellow
+        elif player_id == "ai4":
+            return (255, 0, 255)  # Purple
+        else:
+            return self.colors['territory_default']
     
     def cleanup(self) -> None:
         """Clean up pygame resources."""

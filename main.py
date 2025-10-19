@@ -3,6 +3,7 @@ Main game loop for the battle game.
 """
 import pygame
 import sys
+import os
 from typing import Optional
 from game.game_state import GameState, GamePhase
 from game.player import PlayerType
@@ -11,6 +12,8 @@ from game.map_selector import MapSelector
 from game.map_editor import MapEditor
 from graphics.scenario_browser import ScenarioBrowser
 from graphics.renderer import Renderer
+from graphics.animation_manager import AnimationManager
+from graphics.animations import create_attack_animation, create_reinforcement_animation
 from game.ai_integration import AIIntegration
 from game.ai_interface import AttackAction, ReinforceAction, EndTurnAction
 
@@ -24,6 +27,9 @@ class BattleGame:
         self.map_selector = MapSelector()
         self.map_editor: Optional[MapEditor] = None
         self.running = True
+        
+        # Animation system
+        self.animation_manager = AnimationManager()
         
         # Territory selection state
         self.selected_territory: Optional[str] = None
@@ -65,6 +71,9 @@ class BattleGame:
             
             # Render the game
             self._render_game()
+            
+            # Update display
+            pygame.display.flip()
             
             # Control frame rate
             clock.tick(60)
@@ -178,8 +187,10 @@ class BattleGame:
                 if territory:
                     current_player = self.game_state.get_current_player()
                     
-                    # Only allow human players to make moves
-                    if current_player and current_player.player_type == PlayerType.HUMAN:
+                    # Only allow human players to make moves (and not during animations)
+                    if (current_player and 
+                        current_player.player_type == PlayerType.HUMAN and
+                        not self.animation_manager.is_playing()):
                         self._handle_territory_click(territory.id)
     
     def _can_attack_from_previous_source(self, target_territory_id: str) -> bool:
@@ -232,6 +243,10 @@ class BattleGame:
         
         print(f"Attacking {to_territory.name} from {from_territory.name} with {armies_to_attack} armies (max)")
         
+        # Create attack animation
+        attack_anim = create_attack_animation(from_territory, to_territory, current_player.color)
+        self.animation_manager.add_animation(attack_anim)
+        
         result = self.game_state.attack(from_territory_id, to_territory_id, armies_to_attack, current_player.id)
         
         if result["success"]:
@@ -281,6 +296,10 @@ class BattleGame:
         print(f"\n🔄 REINFORCE: Move armies from {from_territory.name} to {to_territory.name}")
         print(f"Available armies to move: {max_armies}")
         print(f"Moving {armies_to_move} armies from {from_territory.name} to {to_territory.name}")
+        
+        # Create reinforcement animation
+        reinforce_anim = create_reinforcement_animation(from_territory, to_territory, current_player.color)
+        self.animation_manager.add_animation(reinforce_anim)
         
         # Execute the reinforce move
         success = self._execute_reinforce_move(from_territory_id, to_territory_id, armies_to_move, current_player.id)
@@ -465,6 +484,10 @@ class BattleGame:
                 
                 print(f"🤖 AI attacks {to_territory.name} from {from_territory.name} with {ai_action.armies} armies (max)")
                 
+                # Create attack animation for AI move
+                attack_anim = create_attack_animation(from_territory, to_territory, current_player.color)
+                self.animation_manager.add_animation(attack_anim)
+                
                 success = self.ai_integration.execute_ai_action(ai_action, self.game_state, current_player.id)
                 
                 if success:
@@ -491,6 +514,10 @@ class BattleGame:
                 to_territory = self.game_state.map.get_territory(ai_action.to_territory)
                 
                 print(f"🤖 AI reinforces {to_territory.name} from {from_territory.name} with {ai_action.armies} armies")
+                
+                # Create reinforcement animation for AI move
+                reinforce_anim = create_reinforcement_animation(from_territory, to_territory, current_player.color)
+                self.animation_manager.add_animation(reinforce_anim)
                 
                 success = self.ai_integration.execute_ai_action(ai_action, self.game_state, current_player.id)
                 
@@ -636,6 +663,9 @@ class BattleGame:
         """Update game state."""
         current_time = pygame.time.get_ticks() / 1000.0
         
+        # Update animations
+        self.animation_manager.update(pygame.time.get_ticks())
+        
         # Check for file commands every second (only during playing phase)
         if (self.game_state.phase == GamePhase.PLAYING and 
             self.file_control_enabled and 
@@ -643,12 +673,13 @@ class BattleGame:
             self._check_file_commands()
             self.last_file_check = current_time
         
-        # Auto-trigger AI turns
+        # Auto-trigger AI turns (only if no animations are playing)
         current_player = self.game_state.get_current_player()
         if (current_player and 
             current_player.player_type == PlayerType.AI and 
             self.game_state.phase == GamePhase.PLAYING and
-            not self.ai_turn_in_progress):
+            not self.ai_turn_in_progress and
+            not self.animation_manager.is_playing()):
             # Automatically trigger AI turn
             self.ai_turn_in_progress = True
             self._trigger_ai_turn()
@@ -667,11 +698,17 @@ class BattleGame:
             current_player = self.game_state.get_current_player()
             game_status = self.game_state.get_game_status()
             self.renderer.render_game(self.game_state.map, current_player, game_status)
+            
+            # Render animations on top - AFTER everything else
+            self.animation_manager.render(self.renderer.screen, self.renderer)
         elif self.game_state.phase == GamePhase.GAME_OVER:
             # Render game over screen
             current_player = self.game_state.get_current_player()
             game_status = self.game_state.get_game_status()
             self.renderer.render_game(self.game_state.map, current_player, game_status)
+            
+            # Render animations on top - AFTER everything else
+            self.animation_manager.render(self.renderer.screen, self.renderer)
     
     def start_map_editor(self) -> None:
         """Start the map editor."""

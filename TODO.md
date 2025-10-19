@@ -1,516 +1,280 @@
-# Map Generator/Editor Implementation Plan
+# ANIMATION IMPLEMENTATION PLAN
 
 ## Overview
-We want to add a map generator/editor mode that allows users to create custom maps for the Risk game. This will integrate with the existing map selection system and allow saved maps to be loaded as scenarios.
+This plan outlines the implementation of attack and reinforcement animations for the Risk game. The animations will be time-based, non-blocking, and rendered at 60 FPS.
 
-## Current Codebase Analysis
+## Current Architecture Analysis
 
-### Existing Structure
-- **Main entry**: `main.py` - Main game loop with BattleGame class
-- **Map system**: `game/map.py` - Graph-based map with Territory and Map classes
-- **Map selection**: `game/map_selector.py` - UI for selecting pre-built maps
-- **Renderer**: `graphics/renderer.py` - Pygame rendering (800x780 screen)
-- **Continents**: `game/continent.py` - Continent dataclass with colors, bonuses
-- **Game phases**: GamePhase enum in `game/game_state.py`
+### Key Files and Components:
+- **`main.py`**: Contains `BattleGame` class with game loop running at 60 FPS
+  - `_execute_attack()`: Hook point for attack animations (line ~217)
+  - `_execute_reinforcement()`: Hook point for reinforcement animations (line ~261)
+  - `_render_game()`: Calls renderer (line ~656)
+  - `run()`: Main game loop with `clock.tick(60)` (line ~52-73)
 
-### Key Data Structures
+- **`graphics/renderer.py`**: Handles all pygame rendering
+  - `render_game()`: Main render method (line ~44)
+  - `_render_territories()`: Renders territory circles with radius 30 (line ~75)
+  - `_render_connections()`: Renders edges between territories (line ~59)
+  - Territory circles: radius = 30px
+  - Edge lines: width = 2px
+
+- **`game/player.py`**: Player data with RGB color tuples
+  - Human player: (255, 0, 0) - Red
+  - AI colors: Blue, Green, Yellow, Purple
+
+- **`game/map.py`**: Territory data with x, y positions
+
+## Animation Requirements
+
+### Attack Animation (Total: 0.7 seconds)
+1. **Source Expand Black** (0.2s): Black circle expands from 0 to territory radius (30px) in source territory
+2. **Source Recolor** (0.1s): Player color circle expands from 0 to 30px in source territory
+3. **Traveling Dot** (0.2s): Small circle (6px diameter = 3x edge width) travels along edge from source to target
+4. **Target Flash** (0.2s): Target territory flashes black twice (4 state changes: black → normal → black → normal)
+
+### Reinforcement Animation (Total: 0.2 seconds)
+1. **Traveling Dot** (0.2s): Small circle (6px diameter) travels along edge from source to target
+
+## Design Approach
+
+### 1. Animation System Architecture
+
+Create a new file: **`graphics/animation_manager.py`**
+
 ```python
-@dataclass
-class Territory:
-    id: str
-    name: str
-    x: int  # Screen position
-    y: int  # Screen position
-    armies: int = 0
-    owner: Optional[str] = None
+class Animation:
+    """Base class for animations"""
+    - start_time: int (milliseconds)
+    - duration: int (milliseconds)
+    - is_finished() -> bool
+    - update(current_time: int) -> None
+    - render(screen: pygame.Surface, renderer: Renderer) -> None
 
-@dataclass
-class Continent:
-    id: str
-    name: str
-    territory_ids: List[str]
-    bonus_armies: int
-    color: Tuple[int, int, int]  # RGB
-    strategic_value: float
+class CircleExpandAnimation(Animation):
+    """Expanding circle animation"""
+    - center: (x, y)
+    - max_radius: float
+    - color: (r, g, b)
+    - Interpolates radius from 0 to max_radius over duration
+
+class TravelingDotAnimation(Animation):
+    """Dot traveling along edge"""
+    - start_pos: (x, y)
+    - end_pos: (x, y)
+    - radius: int
+    - color: (r, g, b)
+    - Interpolates position from start to end using linear interpolation
+
+class FlashAnimation(Animation):
+    """Territory flashing animation"""
+    - territory_id: str
+    - flash_count: int (2 = 4 state changes)
+    - Alternates between black and normal rendering
+
+class SequenceAnimation(Animation):
+    """Runs animations in sequence"""
+    - animations: List[Animation]
+    - Plays animations one after another
+
+class AnimationManager:
+    """Manages all active animations"""
+    - active_animations: List[Animation]
+    - pending_animations: Queue[Animation]
+    - add_animation(animation: Animation)
+    - update(current_time: int)
+    - render(screen: pygame.Surface, renderer: Renderer)
+    - is_playing() -> bool  # True if any animation active
+    - clear()
 ```
 
-### Current Constants
-- Screen: **800x1000** (increased from 800x780 for better editing space)
-- Territory radius: 30px (from renderer.py)
-- Collision check: 1.5x radius = 45px
-- Used for both **map editor AND game rendering**
+### 2. Integration Points
 
-## Implementation Plan
+**In `main.py` - BattleGame class:**
 
-### Phase 1: Data Structures & Core Map Editor State
+1. Add to `__init__()`:
+   ```python
+   from graphics.animation_manager import AnimationManager
+   self.animation_manager = AnimationManager()
+   ```
 
-**1.1 Create Map Editor Enums & State** (`game/map_editor_state.py`)
+2. Modify `_execute_attack()` (after line 235):
+   ```python
+   # Before calling self.game_state.attack()
+   # Create attack animation sequence
+   attack_anim = self._create_attack_animation(
+       from_territory, to_territory, current_player
+   )
+   self.animation_manager.add_animation(attack_anim)
+   ```
+
+3. Modify `_execute_reinforcement()` (after line 283):
+   ```python
+   # Before executing the move
+   # Create reinforcement animation
+   reinforce_anim = self._create_reinforcement_animation(
+       from_territory, to_territory, current_player
+   )
+   self.animation_manager.add_animation(reinforce_anim)
+   ```
+
+4. Modify `_update_game()` (around line 635):
+   ```python
+   # Update animations
+   current_time = pygame.time.get_ticks()
+   self.animation_manager.update(current_time)
+   ```
+
+5. Modify `_render_game()` (after line 669):
+   ```python
+   # Render animations on top
+   self.animation_manager.render(
+       self.renderer.screen, self.renderer
+   )
+   ```
+
+6. Add helper methods:
+   ```python
+   def _create_attack_animation(self, from_terr, to_terr, player) -> Animation
+   def _create_reinforcement_animation(self, from_terr, to_terr, player) -> Animation
+   ```
+
+**In `graphics/renderer.py`:**
+
+1. Add helper methods for animation rendering:
+   ```python
+   def render_circle_at(self, pos, radius, color, width=0)
+   def render_territory_flash(self, territory, is_black: bool)
+   ```
+
+### 3. Animation Timing Details
+
+All timing uses `pygame.time.get_ticks()` which returns milliseconds since pygame init.
+
+**Attack Animation Sequence:**
+- Animation 1: CircleExpandAnimation (black, 200ms)
+- Animation 2: CircleExpandAnimation (player color, 100ms)  
+- Animation 3: TravelingDotAnimation (player color, 200ms)
+- Animation 4: FlashAnimation (2 flashes, 200ms total = 50ms per state)
+
+**Reinforcement Animation:**
+- Animation: TravelingDotAnimation (player color, 200ms)
+
+### 4. Implementation Steps
+
+**Phase 1: Core Animation System**
+1. Create `graphics/animation_manager.py`
+   - Implement `Animation` base class
+   - Implement `AnimationManager` class
+   
+2. Create `graphics/animations.py`
+   - Implement `CircleExpandAnimation`
+   - Implement `TravelingDotAnimation`
+   - Implement `FlashAnimation`
+   - Implement `SequenceAnimation`
+
+**Phase 2: Integration**
+3. Modify `main.py`:
+   - Add `AnimationManager` to `BattleGame.__init__()`
+   - Add animation updates in `_update_game()`
+   - Add animation rendering in `_render_game()`
+   - Add `_create_attack_animation()` helper
+   - Add `_create_reinforcement_animation()` helper
+   - Hook animations into `_execute_attack()`
+   - Hook animations into `_execute_reinforcement()`
+
+4. Extend `graphics/renderer.py`:
+   - Add `render_circle_at()` helper method
+   - Add `render_territory_flash()` helper method
+   - Add `get_player_color()` method to retrieve player colors
+
+**Phase 3: Synchronization**
+5. Handle game state changes during animations:
+   - Option A: Block game actions while animation plays (simplest)
+   - Option B: Queue actions and execute after animation (preferred)
+   - Modify click handlers to check `animation_manager.is_playing()`
+
+6. Handle AI turns during animations:
+   - Prevent AI from acting while animation plays
+   - Add check in `_trigger_ai_turn()`
+
+**Phase 4: Polish**
+7. Test with various scenarios:
+   - Human vs AI attacks
+   - AI vs AI attacks  
+   - Reinforcement moves
+   - Rapid successive actions
+   - Map editor compatibility
+
+8. Fine-tune timing and visual appeal:
+   - Adjust animation speeds if needed
+   - Ensure smooth interpolation
+   - Handle edge cases (overlapping animations, etc.)
+
+## Technical Details
+
+### Interpolation Math
+For smooth animations, use linear interpolation:
+
 ```python
-class EditorMode(Enum):
-    ADD_TERRITORY = "add_territory"
-    REMOVE_TERRITORY = "remove_territory"
-    ADD_EDGE = "add_edge"
-    RENAME_TERRITORY = "rename_territory"  # NEW: Icon with letter 'A'
-    ADD_CONTINENT_TERRITORY = "add_continent_territory"
-    REMOVE_CONTINENT_TERRITORY = "remove_continent_territory"
-
-class MapEditorState:
-    - current_mode: EditorMode
-    - selected_territory_for_edge: Optional[str]  # For edge creation
-    - renaming_territory: Optional[str]  # For rename mode
-    - current_continent_index: int (0-9)
-    - working_map: Map  # The map being edited
-    - continent_colors: List[Tuple[int,int,int]]  # 10 predefined colors
-    - next_territory_id: int  # For auto-generating territory IDs
+progress = (current_time - start_time) / duration  # 0.0 to 1.0
+value = start_value + (end_value - start_value) * progress
 ```
 
-**1.2 Create Map Serialization** (`game/map_serializer.py`)
+For traveling dot:
 ```python
-class MapSerializer:
-    def serialize_map(map: Map) -> Dict:
-        """Convert Map to JSON-serializable dict"""
-        return {
-            "territories": [
-                {
-                    "id": t.id,
-                    "name": t.name,
-                    "x": t.x,
-                    "y": t.y
-                } for t in territories
-            ],
-            "connections": [
-                [t1_id, t2_id] for each edge
-            ],
-            "continents": [
-                {
-                    "id": c.id,
-                    "name": c.name,
-                    "territory_ids": [...],
-                    "bonus_armies": int,
-                    "color": [r, g, b],
-                    "strategic_value": float
-                } for each continent
-            ]
-        }
-    
-    def deserialize_map(data: Dict) -> Map:
-        """Create Map from JSON dict"""
-        # Reconstruct territories, connections, continents
+x = start_x + (end_x - start_x) * progress
+y = start_y + (end_y - start_y) * progress
 ```
 
-**1.3 Create scenarios directory structure**
-```
-/scenarios/
-    default_simple_ring.json
-    default_cross_pattern.json
-    default_complex_network.json
-    (user-created maps here)
-```
+### Rendering Order
+1. Background
+2. Connections (edges)
+3. Territories
+4. UI
+5. **Animations** (on top of everything)
+6. pygame.display.flip()
 
-### Phase 2: Map Editor UI Components
+### Color Constants
+- Black: (0, 0, 0)
+- Dot radius: 6 pixels (3x edge width of 2px)
+- Territory radius: 30 pixels (from renderer.territory_radius)
 
-**2.1 Create Tool Button Class** (`graphics/editor_ui.py`)
-```python
-class EditorToolButton:
-    - mode: EditorMode
-    - icon_renderer: Callable  # Function to draw the icon
-    - rect: pygame.Rect
-    - is_selected: bool
-    
-    def render(screen)
-    def is_clicked(pos) -> bool
-```
+## Files to Create/Modify
 
-**2.2 Create Map Editor Toolbar** (`graphics/map_editor_toolbar.py`)
-```python
-class MapEditorToolbar:
-    TOOLS = [
-        (EditorMode.ADD_TERRITORY, draw_add_territory_icon),
-        (EditorMode.REMOVE_TERRITORY, draw_remove_territory_icon),
-        (EditorMode.ADD_EDGE, draw_add_edge_icon),
-        (EditorMode.RENAME_TERRITORY, draw_rename_icon),  # NEW: Icon with 'A'
-        (EditorMode.ADD_CONTINENT_TERRITORY, draw_add_continent_icon),
-        (EditorMode.REMOVE_CONTINENT_TERRITORY, draw_remove_continent_icon),
-    ]
-    
-    - buttons: List[EditorToolButton]
-    - continent_plus_button: Button
-    - continent_minus_button: Button
-    - save_button: Button
-    - back_button: Button
-    - name_textbox: Optional[NameTextbox]  # For territory renaming
-    
-    def render(screen, current_mode, current_continent_color)
-    def handle_click(pos) -> Optional[EditorMode | str]  # Returns mode or action
-```
+### New Files:
+- `graphics/animation_manager.py` (~150 lines)
+- `graphics/animations.py` (~250 lines)
 
-**2.3 Create Status Display** (part of toolbar)
-```python
-def get_status_text(mode: EditorMode, state: MapEditorState) -> str:
-    # Returns status like:
-    # "Mode: Add Territory - Click anywhere to add"
-    # "Mode: Add Edge - Select start territory"
-    # "Mode: Add Edge - Select end territory"
-    # "Mode: Rename Territory - Click a territory to rename"  # NEW
-```
+### Modified Files:
+- `main.py` (~50 lines added/modified)
+- `graphics/renderer.py` (~30 lines added)
 
-**2.4 Create Save Dialog** (`graphics/save_dialog.py`)
-```python
-class SaveMapDialog:
-    - input_text: str
-    - rect: pygame.Rect (centered)
-    - active: bool
-    
-    def render(screen)
-    def handle_event(event) -> Optional[str]  # Returns filename or None
-```
+### Testing:
+- Create `tests/test_animations.py` for unit tests
+- Test animation timing, interpolation, sequencing
 
-**2.5 Create Name Textbox UI Component** (`graphics/name_textbox.py`)
-```python
-class NameTextbox:
-    - text: str  # Current input
-    - territory_id: str  # Which territory being renamed
-    - rect: pygame.Rect (centered over territory)
-    - active: bool
-    
-    def render(screen)
-    def handle_event(event) -> Optional[Tuple[str, str]]  # Returns (territory_id, new_name) or None
-```
+## Risk Mitigation
 
-### Phase 3: Map Editor Logic
+1. **Performance**: Animations run at 60 FPS, minimal computation (just interpolation)
+2. **Thread Safety**: All animation code runs in main game loop (single-threaded)
+3. **State Consistency**: Game state updates happen BEFORE animation starts
+4. **User Experience**: Animations are short (0.2-0.7s) to keep game responsive
 
-**3.1 Create Editor Handler** (`game/map_editor_handler.py`)
-```python
-class MapEditorHandler:
-    def __init__(state: MapEditorState):
-        self.state = state
-    
-    def handle_canvas_click(pos: Tuple[int, int]) -> bool:
-        """Handle click on main canvas based on current mode"""
-        if mode == ADD_TERRITORY:
-            return self._try_add_territory(pos)
-        elif mode == REMOVE_TERRITORY:
-            return self._try_remove_territory(pos)
-        elif mode == ADD_EDGE:
-            return self._handle_edge_click(pos)
-        elif mode == RENAME_TERRITORY:  # NEW
-            return self._try_rename_territory(pos)
-        elif mode == ADD_CONTINENT_TERRITORY:
-            return self._try_add_territory_to_continent(pos)
-        elif mode == REMOVE_CONTINENT_TERRITORY:
-            return self._try_remove_territory_from_continent(pos)
-    
-    def _try_add_territory(pos) -> bool:
-        # Check collision with existing territories (1.5x radius)
-        # If valid, add territory with auto-generated ID and name
-    
-    def _try_remove_territory(pos) -> bool:
-        # Check if click hits a territory
-        # Remove territory and all its connections
-        # Remove from any continents
-    
-    def _handle_edge_click(pos) -> bool:
-        # Two-step process with state tracking
-        # Step 1: Select start territory (show yellow ring)
-        # Step 2: Select end territory (validate & create edge)
-    
-    def _validate_edge(start_id, end_id) -> bool:
-        # Check: not same territory
-        # Check: edge doesn't exist already
-        # Check: line doesn't pass through another territory's radius
-    
-    def _line_intersects_territory(line_start, line_end, territory) -> bool:
-        # Calculate distance from territory center to line segment
-```
+## Success Criteria
 
-**3.2 Create Collision Detection Utilities**
-```python
-def territories_collide(pos: Tuple[int,int], territories: List[Territory], 
-                       collision_radius: float = 45.0) -> bool:
-    """Check if position collides with any territory"""
+- [ ] Attack animation plays for all attacks (human and AI)
+- [ ] Reinforcement animation plays for all reinforcements
+- [ ] Animations are smooth (no jitter)
+- [ ] Animations don't block game indefinitely
+- [ ] Multiple animations can be queued
+- [ ] Game remains playable at 60 FPS during animations
+- [ ] Code is well-structured and maintainable
 
-def line_intersects_territories(start_pos, end_pos, territories: List[Territory],
-                               exclude_ids: Set[str]) -> bool:
-    """Check if line segment intersects any territory"""
-```
+---
 
-### Phase 4: Map Editor Renderer
+## ORIGINAL REQUIREMENTS (for reference):
 
-**4.1 Extend Renderer** (`graphics/map_editor_renderer.py`)
-```python
-class MapEditorRenderer:
-    def __init__(renderer: Renderer):
-        self.base_renderer = renderer
-        self.toolbar_height = 80
-        self.canvas_y_offset = 80
-    
-    def render_editor(state: MapEditorState, toolbar: MapEditorToolbar):
-        """Render full editor view"""
-        # Clear screen
-        # Render toolbar at top
-        # Render status text below toolbar
-        # Render map (territories, connections)
-        # Render special highlights (yellow ring for edge mode)
-        # Render continent overlay (subtle colored regions)
-    
-    def render_territory_in_editor(territory, continent_color, is_selected):
-        """Render territory with editor-specific styling"""
-        # Draw territory circle (neutral color in editor)
-        # Draw continent color border if assigned
-        # Draw yellow ring if selected for edge
-        # Draw territory ID/name
-    
-    def render_edge_preview(start_pos, current_mouse_pos, is_valid):
-        """Draw temporary line while creating edge"""
-        # Dotted line from start to mouse
-        # Green if valid, red if invalid
-```
+Attack animation: The starting territory, let us draw a circle within the territory circle of black which expands to the radius of the territory. This takes around 0.2 seconds. Then we draw a circle of the player's color which expands to the radius recoloring it the player's color, this takes around 0.1 sec. Then we have a tiny circle 3x the width of the edge line width, which travels from the source end of the edge to the target end of the edge. This circle should be the player's color. This should take 0.2 sec. Then finally, we flash the target territory twice (ie draw it all black, then draw it the original way, then black again, then the original way), this should take 0.2 sec.
 
-### Phase 5: Map Editor Main Loop
-
-**5.1 Add MAP_EDITOR Phase** (modify `game/game_state.py`)
-```python
-class GamePhase(Enum):
-    MAP_SELECTION = "map_selection"
-    MAP_EDITOR = "map_editor"  # NEW
-    SETUP = "setup"
-    PLAYING = "playing"
-    GAME_OVER = "game_over"
-```
-
-**5.2 Create Map Editor Manager** (`game/map_editor.py`)
-```python
-class MapEditor:
-    def __init__(self):
-        self.state = MapEditorState()
-        self.handler = MapEditorHandler(self.state)
-        self.toolbar = MapEditorToolbar()
-        self.renderer = MapEditorRenderer(Renderer())
-        self.save_dialog: Optional[SaveMapDialog] = None
-    
-    def handle_event(event) -> Optional[str]:
-        """Returns 'back' if user exits to map selection"""
-        # Handle toolbar clicks
-        # Handle canvas clicks
-        # Handle save dialog input
-        # Handle keyboard shortcuts (Esc, Delete, etc.)
-    
-    def render(screen):
-        self.renderer.render_editor(self.state, self.toolbar)
-        if self.save_dialog:
-            self.save_dialog.render(screen)
-    
-    def save_map(filename: str) -> bool:
-        """Save current map to scenarios folder"""
-        # Validate map (connected graph, etc.)
-        # Serialize to JSON
-        # Write to scenarios/{filename}.json
-```
-
-**5.3 Integrate with Main Loop** (modify `main.py`)
-```python
-class BattleGame:
-    def __init__(self):
-        # ... existing init ...
-        self.map_editor: Optional[MapEditor] = None
-    
-    def _handle_events(self):
-        # ... existing event handling ...
-        elif self.game_state.phase == GamePhase.MAP_EDITOR:
-            result = self.map_editor.handle_event(event)
-            if result == 'back':
-                self.game_state.phase = GamePhase.MAP_SELECTION
-                self.map_editor = None
-    
-    def _render_game(self):
-        # ... existing rendering ...
-        elif self.game_state.phase == GamePhase.MAP_EDITOR:
-            self.map_editor.render(self.renderer.screen)
-```
-
-### Phase 6: Map Selector Integration
-
-**6.1 Add "Map Editor" Button** (modify `game/map_selector.py`)
-```python
-class MapSelector:
-    def __init__(self):
-        # ... existing init ...
-        self.editor_button_rect = pygame.Rect(...)  # Below AI selector
-        self.custom_map_rects = []  # For loaded custom maps
-    
-    def load_custom_maps(self) -> List[str]:
-        """Scan scenarios/ folder for .json files"""
-        # Return list of custom map filenames
-    
-    def render(self, screen):
-        # ... existing rendering ...
-        # Render "Create New Map" button
-        # Render list of custom maps below default maps
-```
-
-**6.2 Add Custom Map Loading**
-```python
-def load_custom_map(filename: str, game_state: GameState):
-    """Load a custom map from JSON file"""
-    # Read scenarios/{filename}
-    # Use MapSerializer.deserialize_map()
-    # Set up game with custom map
-```
-
-### Phase 7: Validation & Polish
-
-**7.1 Map Validation** (`game/map_validator.py`)
-```python
-class MapValidator:
-    def validate_map(map: Map) -> Tuple[bool, List[str]]:
-        """Returns (is_valid, list_of_errors)"""
-        errors = []
-        
-        # Must have at least 4 territories
-        # Graph must be fully connected (BFS/DFS check)
-        # All territories must have IDs and names
-        # All territories must be in screen bounds
-        # Continents must reference valid territories
-        # No duplicate territory IDs
-        
-        return len(errors) == 0, errors
-```
-
-**7.2 Visual Feedback**
-- Hover effects on toolbar buttons
-- Visual feedback for invalid operations
-- Confirmation before clearing map
-- Warning if map is invalid before saving
-- Preview territory names on hover
-
-**7.3 Keyboard Shortcuts**
-- 1-5: Select modes directly
-- +/-: Change continent
-- Delete: Remove selected territory
-- Ctrl+S: Save map
-- Esc: Cancel current operation / Back to map selection
-
-### Phase 8: Default Map Export
-
-**8.1 Export Existing Maps** (one-time script)
-```python
-# Create script: scripts/export_default_maps.py
-def export_default_maps():
-    """Save built-in maps as JSON files"""
-    for map_type in MapType:
-        map = Map()
-        map.create_map(map_type)
-        serializer.save_map(map, f"scenarios/default_{map_type.value}.json")
-```
-
-## File Structure Summary
-
-### New Files to Create:
-1. `game/map_editor_state.py` - Editor state and enums
-2. `game/map_editor_handler.py` - Click handling & editing logic
-3. `game/map_editor.py` - Main editor class
-4. `game/map_serializer.py` - JSON save/load
-5. `game/map_validator.py` - Validation logic
-6. `graphics/map_editor_toolbar.py` - Toolbar UI
-7. `graphics/map_editor_renderer.py` - Editor rendering
-8. `graphics/save_dialog.py` - Save dialog popup
-9. `graphics/editor_ui.py` - UI components (buttons, etc.)
-10. `scenarios/` - New directory for map files
-11. `scripts/export_default_maps.py` - One-time export script
-
-### Files to Modify:
-1. `game/game_state.py` - Add MAP_EDITOR phase
-2. `game/map_selector.py` - Add editor button & custom map list
-3. `main.py` - Add editor handling in main loop
-4. `game/map.py` - Possibly add helper methods
-
-## Implementation Order
-
-**Sprint 1: Foundation**
-1. Create MapEditorState enum and class
-2. Create MapSerializer (save/load JSON)
-3. Export default maps to JSON
-4. Test serialization roundtrip
-
-**Sprint 2: Core Editor Logic**
-5. Create MapEditorHandler with territory add/remove
-6. Create collision detection utilities
-7. Create edge creation logic with validation
-8. Unit tests for core logic
-
-**Sprint 3: UI Components**
-9. Create EditorToolButton and MapEditorToolbar
-10. Create SaveMapDialog
-11. Create MapEditorRenderer
-12. Test rendering in isolation
-
-**Sprint 4: Integration**
-13. Create MapEditor main class
-14. Add MAP_EDITOR phase to game
-15. Integrate with main loop
-16. Add keyboard shortcuts
-
-**Sprint 5: Map Selector Integration**
-17. Modify MapSelector to show editor button
-18. Add custom map loading
-19. Test full flow: create → save → load → play
-
-**Sprint 6: Continents & Polish**
-20. Add continent management UI
-21. Add continent assignment logic
-22. Add map validation
-23. Add visual polish & feedback
-24. Comprehensive testing
-
-## Testing Strategy
-
-**Unit Tests:**
-- Collision detection
-- Edge validation
-- Map serialization/deserialization
-- Map validation logic
-
-**Integration Tests:**
-- Create map → save → load → verify
-- All editor modes work correctly
-- Map plays correctly in game
-
-**Manual Testing:**
-- UI/UX flow
-- Visual appearance
-- Edge cases (empty map, single territory, etc.)
-
-## Estimated Complexity
-
-- **Phase 1-2**: Medium (data structures, serialization)
-- **Phase 3**: High (editor logic, validation)
-- **Phase 4**: Medium (rendering)
-- **Phase 5**: Low (integration)
-- **Phase 6**: Low (map selector)
-- **Phase 7-8**: Low (polish)
-
-**Total estimated LOC**: ~1500-2000 lines
-
-## Design Decisions - CONFIRMED ✓
-
-1. **Territory naming**: 
-   - Auto-generated names: T1, T2, T3, ... by default
-   - NEW EDITOR MODE: "Rename Territory" with 'A' icon
-   - Clicking a territory opens textbox with current name pre-populated
-   - Supports renaming for customization
-
-2. **Continent naming**: 
-   - Use simple format: C1, C2, C3, ... (no rename UI for now)
-   - Suffices for MVP functionality
-
-3. **Screen space**: 
-   - **Increased from 800x780 to 800x1000**
-   - Used for **both** map editor AND game rendering
-   - Provides more vertical space for map editing and gameplay
-
-4. **Undo/Redo**: 
-   - **NOT included** in MVP (deferred to future)
-
-5. **Grid snap**: 
-   - **NOT included** in MVP (deferred to future)
-
+Reinforcement animation: For this, we have the animation of a dot moving along the edge, but nothing else.
