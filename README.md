@@ -5,6 +5,7 @@ A turn-based strategy game inspired by RISK, built with pygame and Python. Featu
 ## Features
 
 - **Map Selection**: Choose from 3 different map layouts before starting the game
+- **Map Editor**: Create and edit custom maps with territories, connections, and continents
 - **Graph-based map system**: Territories are represented as nodes with connections as edges
 - **Turn-based gameplay**: Classic strategy game mechanics
 - **Advanced AI system**: Clean, extensible AI interface with action-based interactions
@@ -12,6 +13,9 @@ A turn-based strategy game inspired by RISK, built with pygame and Python. Featu
 - **Hybrid interface**: Normal pygame controls + file override system
 - **Simplified combat**: Always attack with maximum armies (up to 3)
 - **Real-time state inspection**: Game state dumped to file every second
+- **Auto-save maps**: Automatically save custom maps with unique filenames
+- **Custom scenario browser**: Browse and select custom scenarios to play
+- **Optimized pygame initialization**: Only initializes required subsystems (no audio warnings)
 
 ## Installation
 
@@ -36,12 +40,45 @@ python main.py
 ## Game Controls
 
 ### Map Selection
-When the game starts, you'll see a map selection screen:
+When the game starts, you'll see a map selection screen with 2 buttons:
 - **Press 1**: Select Simple Ring map (6 territories, easy)
 - **Press 2**: Select Cross Pattern map (9 territories, medium)  
 - **Press 3**: Select Complex Network map (12 territories, hard)
+- **Press 4**: Browse custom scenarios
+- **Press 6**: Open Map Editor to create custom maps
 - **Click**: Click on any map option to select it
+- **+/-**: Adjust AI player count (1-4)
 - **Escape**: Exit the game
+
+### Map Editor
+The Map Editor allows you to create and edit custom maps:
+- **Add Territory**: Click anywhere on the canvas to add a new territory
+- **Remove Territory**: Click on a territory to remove it
+- **Add Edge**: Click on two territories to connect them
+- **Rename Territory**: Click on a territory to rename it
+- **Add to Continent**: Assign territories to continents for bonus armies
+- **Remove from Continent**: Remove territories from continents
+- **Save Map**: Click the Save button to automatically save your custom map with a unique filename
+- **Back**: Return to map selection screen
+
+### Custom Scenario Browser
+The scenario browser allows you to select and play custom maps:
+- **Browse Scenarios**: Click to open the scenario browser
+- **Select Scenario**: Click on any scenario file to select it
+- **Load Scenario**: Click "Load Scenario" or press Enter to start the game with the selected scenario
+- **Back**: Return to map selection screen
+- **ESC**: Return to map selection screen
+
+**Scenario Browser Controls:**
+- **Mouse Click**: Select scenario files
+- **Enter**: Start game with selected scenario
+- **ESC**: Return to map selection
+
+**Map Editor Controls:**
+- **1-6**: Switch between different editing modes
+- **+/-**: Switch between continents
+- **Escape**: Cancel current operation
+- **Delete**: Remove selected territory
 
 ### Pygame Controls (During Game)
 - **Left Click**: Select territories and attack
@@ -133,6 +170,10 @@ battle/
 │   ├── game_state.py          # Core game logic
 │   ├── map.py                # Graph-based map system with multiple layouts
 │   ├── map_selector.py       # Map selection UI and logic
+│   ├── map_editor.py         # Map editor main class
+│   ├── map_editor_state.py   # Map editor state management
+│   ├── map_editor_handler.py # Map editor interaction handling
+│   ├── map_serializer.py     # Save/load maps as JSON
 │   ├── player.py             # Player management
 │   ├── ai.py                 # Legacy AI system
 │   ├── ai_interface.py       # New AI interface data structures
@@ -143,7 +184,12 @@ battle/
 │   └── game_state_converter.py # Converts game state for AI
 ├── graphics/
 │   ├── renderer.py           # Pygame rendering
+│   ├── map_editor_renderer.py # Map editor rendering
+│   ├── map_editor_toolbar.py # Map editor toolbar UI
+│   ├── save_dialog.py        # Save map dialog
+│   ├── editor_ui.py          # Map editor UI components
 │   └── assets/               # Images, sounds (future)
+├── scenarios/                # Saved custom maps
 ├── tests/
 │   └── test_basic.py         # Unit tests
 ├── game_state.txt            # Auto-generated game state
@@ -183,6 +229,20 @@ python -m pytest tests/ -v
 - Visual map previews in selection screen
 - Seamless integration with existing game flow
 
+✅ **Phase 4 Complete**: Map Editor System
+- Full-featured map editor with visual interface
+- Add/remove territories and connections
+- Territory renaming functionality
+- Continent assignment system
+- Save/load custom maps as JSON files
+- Intuitive toolbar with mode switching
+- Real-time visual feedback and status display
+
+✅ **Phase 5 Complete**: Performance Optimization
+- Optimized pygame initialization (only required subsystems)
+- Eliminated ALSA audio warnings in headless environments
+- Cleaner startup process with faster initialization
+
 ## Next Steps
 
 The game now has a solid foundation with advanced AI capabilities and map variety. Future enhancements could include:
@@ -192,7 +252,7 @@ The game now has a solid foundation with advanced AI capabilities and map variet
 - **Better graphics**: Animations, better territory visualization
 - **Sound effects**: Combat sounds, UI feedback
 - **More map layouts**: Additional map configurations
-- **Save/load functionality**: Game state persistence
+- **Game state persistence**: Save/load game progress
 - **Multiplayer over network**: Online multiplayer support
 - **Tournament mode**: AI vs AI competitions
 

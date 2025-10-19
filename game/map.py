@@ -248,6 +248,53 @@ class Map:
         
         return controlled_count / len(continent.territory_ids)
     
+    def get_all_continents(self) -> List[Continent]:
+        """Get all continents on the map."""
+        return list(self.continents.values())
+    
+    def remove_territory(self, territory_id: str) -> None:
+        """Remove a territory from the map."""
+        if territory_id in self.territories:
+            # Remove from connections
+            if territory_id in self.connections:
+                # Remove connections to this territory from other territories
+                for connected_id in self.connections[territory_id]:
+                    if connected_id in self.connections:
+                        self.connections[connected_id].discard(territory_id)
+                del self.connections[territory_id]
+            
+            # Remove from continents
+            if territory_id in self.territory_to_continent:
+                continent_id = self.territory_to_continent[territory_id]
+                continent = self.get_continent(continent_id)
+                if continent and territory_id in continent.territory_ids:
+                    continent.territory_ids.remove(territory_id)
+                del self.territory_to_continent[territory_id]
+            
+            # Remove territory
+            del self.territories[territory_id]
+    
+    def remove_connection(self, territory1_id: str, territory2_id: str) -> None:
+        """Remove a connection between two territories."""
+        if territory1_id in self.connections:
+            self.connections[territory1_id].discard(territory2_id)
+        if territory2_id in self.connections:
+            self.connections[territory2_id].discard(territory1_id)
+    
+    def create_continent(self, continent_id: str, name: str, color: tuple, territory_id: str = None) -> Continent:
+        """Create a new continent."""
+        territory_ids = [territory_id] if territory_id else []
+        continent = Continent(
+            id=continent_id,
+            name=name,
+            territory_ids=territory_ids,
+            bonus_armies=2,  # Default bonus
+            color=color,
+            strategic_value=1.0  # Default strategic value
+        )
+        self.add_continent(continent)
+        return continent
+    
     def _setup_continents(self, map_type: MapType) -> None:
         """Set up continents for the specified map type."""
         if map_type == MapType.SIMPLE_RING:

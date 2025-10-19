@@ -13,6 +13,7 @@ from .army_distributor import distribute_armies_randomly, apply_army_distributio
 class GamePhase(Enum):
     """Phases of the game."""
     MAP_SELECTION = "map_selection"
+    MAP_EDITOR = "map_editor"
     SETUP = "setup"
     PLAYING = "playing"
     ARMY_DISTRIBUTION = "army_distribution"

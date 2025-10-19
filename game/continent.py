@@ -17,8 +17,9 @@ class Continent:
     
     def __post_init__(self):
         """Validate continent data after initialization."""
-        if not self.territory_ids:
-            raise ValueError(f"Continent {self.id} must have at least one territory")
+        # Allow empty continents for map editor (territories can be added/removed)
+        # if not self.territory_ids:
+        #     raise ValueError(f"Continent {self.id} must have at least one territory")
         if self.bonus_armies < 0:
             raise ValueError(f"Continent {self.id} bonus armies must be non-negative")
         if not (0.0 <= self.strategic_value <= 1.0):

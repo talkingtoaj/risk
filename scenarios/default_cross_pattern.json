@@ -1,0 +1,161 @@
+{
+  "territories": [
+    {
+      "id": "A",
+      "name": "North",
+      "x": 400,
+      "y": 100
+    },
+    {
+      "id": "B",
+      "name": "Northeast",
+      "x": 500,
+      "y": 200
+    },
+    {
+      "id": "C",
+      "name": "East",
+      "x": 600,
+      "y": 300
+    },
+    {
+      "id": "D",
+      "name": "Southeast",
+      "x": 500,
+      "y": 400
+    },
+    {
+      "id": "E",
+      "name": "South",
+      "x": 400,
+      "y": 500
+    },
+    {
+      "id": "F",
+      "name": "Southwest",
+      "x": 300,
+      "y": 400
+    },
+    {
+      "id": "G",
+      "name": "West",
+      "x": 200,
+      "y": 300
+    },
+    {
+      "id": "H",
+      "name": "Northwest",
+      "x": 300,
+      "y": 200
+    },
+    {
+      "id": "I",
+      "name": "Center",
+      "x": 400,
+      "y": 300
+    }
+  ],
+  "connections": [
+    [
+      "A",
+      "H"
+    ],
+    [
+      "A",
+      "B"
+    ],
+    [
+      "A",
+      "I"
+    ],
+    [
+      "B",
+      "C"
+    ],
+    [
+      "B",
+      "I"
+    ],
+    [
+      "C",
+      "D"
+    ],
+    [
+      "C",
+      "I"
+    ],
+    [
+      "D",
+      "E"
+    ],
+    [
+      "D",
+      "I"
+    ],
+    [
+      "E",
+      "F"
+    ],
+    [
+      "E",
+      "I"
+    ],
+    [
+      "F",
+      "G"
+    ],
+    [
+      "F",
+      "I"
+    ],
+    [
+      "G",
+      "H"
+    ],
+    [
+      "G",
+      "I"
+    ],
+    [
+      "H",
+      "I"
+    ]
+  ],
+  "continents": [
+    {
+      "id": "asia",
+      "name": "Asia",
+      "territory_ids": [
+        "I",
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "bonus_armies": 3,
+      "color": [
+        150,
+        200,
+        100
+      ],
+      "strategic_value": 0.8
+    },
+    {
+      "id": "africa",
+      "name": "Africa",
+      "territory_ids": [
+        "E",
+        "F",
+        "G",
+        "H"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        200,
+        150,
+        50
+      ],
+      "strategic_value": 0.4
+    }
+  ]
+}

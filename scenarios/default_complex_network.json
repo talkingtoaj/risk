@@ -1,0 +1,244 @@
+{
+  "territories": [
+    {
+      "id": "A",
+      "name": "Alpha",
+      "x": 200,
+      "y": 150
+    },
+    {
+      "id": "B",
+      "name": "Beta",
+      "x": 400,
+      "y": 100
+    },
+    {
+      "id": "C",
+      "name": "Gamma",
+      "x": 600,
+      "y": 150
+    },
+    {
+      "id": "D",
+      "name": "Delta",
+      "x": 700,
+      "y": 300
+    },
+    {
+      "id": "E",
+      "name": "Epsilon",
+      "x": 600,
+      "y": 450
+    },
+    {
+      "id": "F",
+      "name": "Zeta",
+      "x": 400,
+      "y": 500
+    },
+    {
+      "id": "G",
+      "name": "Eta",
+      "x": 200,
+      "y": 450
+    },
+    {
+      "id": "H",
+      "name": "Theta",
+      "x": 100,
+      "y": 300
+    },
+    {
+      "id": "I",
+      "name": "Iota",
+      "x": 300,
+      "y": 250
+    },
+    {
+      "id": "J",
+      "name": "Kappa",
+      "x": 500,
+      "y": 250
+    },
+    {
+      "id": "K",
+      "name": "Lambda",
+      "x": 500,
+      "y": 350
+    },
+    {
+      "id": "L",
+      "name": "Mu",
+      "x": 300,
+      "y": 350
+    }
+  ],
+  "connections": [
+    [
+      "A",
+      "H"
+    ],
+    [
+      "A",
+      "B"
+    ],
+    [
+      "A",
+      "I"
+    ],
+    [
+      "B",
+      "J"
+    ],
+    [
+      "B",
+      "C"
+    ],
+    [
+      "B",
+      "I"
+    ],
+    [
+      "C",
+      "J"
+    ],
+    [
+      "C",
+      "K"
+    ],
+    [
+      "C",
+      "D"
+    ],
+    [
+      "D",
+      "E"
+    ],
+    [
+      "D",
+      "K"
+    ],
+    [
+      "E",
+      "F"
+    ],
+    [
+      "E",
+      "L"
+    ],
+    [
+      "E",
+      "K"
+    ],
+    [
+      "F",
+      "G"
+    ],
+    [
+      "F",
+      "L"
+    ],
+    [
+      "G",
+      "H"
+    ],
+    [
+      "G",
+      "L"
+    ],
+    [
+      "G",
+      "I"
+    ],
+    [
+      "H",
+      "I"
+    ],
+    [
+      "I",
+      "J"
+    ],
+    [
+      "I",
+      "L"
+    ],
+    [
+      "J",
+      "K"
+    ],
+    [
+      "K",
+      "L"
+    ]
+  ],
+  "continents": [
+    {
+      "id": "north",
+      "name": "North",
+      "territory_ids": [
+        "A",
+        "B",
+        "C",
+        "H"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        100,
+        200,
+        200
+      ],
+      "strategic_value": 0.5
+    },
+    {
+      "id": "south",
+      "name": "South",
+      "territory_ids": [
+        "E",
+        "F",
+        "G",
+        "L"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        200,
+        100,
+        200
+      ],
+      "strategic_value": 0.5
+    },
+    {
+      "id": "east",
+      "name": "East",
+      "territory_ids": [
+        "C",
+        "D",
+        "E",
+        "K"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        200,
+        200,
+        100
+      ],
+      "strategic_value": 0.5
+    },
+    {
+      "id": "west",
+      "name": "West",
+      "territory_ids": [
+        "A",
+        "G",
+        "H",
+        "I"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        150,
+        100,
+        200
+      ],
+      "strategic_value": 0.5
+    }
+  ]
+}

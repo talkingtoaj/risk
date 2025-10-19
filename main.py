@@ -8,6 +8,8 @@ from game.game_state import GameState, GamePhase
 from game.player import PlayerType
 from game.map import MapType
 from game.map_selector import MapSelector
+from game.map_editor import MapEditor
+from graphics.scenario_browser import ScenarioBrowser
 from graphics.renderer import Renderer
 from game.ai_integration import AIIntegration
 from game.ai_interface import AttackAction, ReinforceAction, EndTurnAction
@@ -20,6 +22,7 @@ class BattleGame:
         self.game_state = GameState()
         self.renderer = Renderer()
         self.map_selector = MapSelector()
+        self.map_editor: Optional[MapEditor] = None
         self.running = True
         
         # Territory selection state
@@ -75,6 +78,14 @@ class BattleGame:
             if event.type == pygame.QUIT:
                 self.running = False
             
+            elif self.game_state.phase == GamePhase.MAP_EDITOR:
+                # Handle map editor events
+                if self.map_editor:
+                    result = self.map_editor.handle_event(event)
+                    if result == 'back':
+                        self.game_state.phase = GamePhase.MAP_SELECTION
+                        self.map_editor = None
+            
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event)
             
@@ -99,6 +110,12 @@ class BattleGame:
                 ai_count = self.map_selector.get_ai_player_count()
                 self.game_state.set_selected_map(MapType.COMPLEX_NETWORK, ai_count)
                 self.ai_integration.setup_default_ai(ai_count)
+            elif event.key == pygame.K_4:
+                # Open scenario browser
+                self.map_selector.scenario_browser = ScenarioBrowser(self.map_selector.width, self.map_selector.height)
+            elif event.key == pygame.K_6:
+                # Start map editor
+                self.start_map_editor()
         elif self.game_state.phase == GamePhase.PLAYING:
             # Handle game controls
             if event.key == pygame.K_SPACE:
@@ -124,12 +141,36 @@ class BattleGame:
                 # Handle map selection
                 map_selected = self.map_selector.handle_event(event)
                 if map_selected:
-                    selected_map = self.map_selector.get_selected_map()
-                    ai_count = self.map_selector.get_ai_player_count()
-                    if selected_map:
-                        self.game_state.set_selected_map(selected_map, ai_count)
-                        # Set up AI integration with the correct number of players
-                        self.ai_integration.setup_default_ai(ai_count)
+                    if map_selected == "editor":
+                        # Start map editor
+                        self.start_map_editor()
+                    elif map_selected == "load_scenario":
+                        # Load selected scenario and start game
+                        selected_scenario = self.map_selector.get_selected_scenario()
+                        if selected_scenario:
+                            self._load_custom_scenario(selected_scenario)
+                    elif isinstance(map_selected, str) and map_selected != "editor" and map_selected != "load_scenario":
+                        # Custom scenario selected
+                        self._load_custom_scenario(map_selected)
+                    else:
+                        # Regular map selection
+                        selected_map = self.map_selector.get_selected_map()
+                        selected_custom_map = self.map_selector.get_selected_custom_map()
+                        ai_count = self.map_selector.get_ai_player_count()
+                        
+                        if selected_map:
+                            self.game_state.set_selected_map(selected_map, ai_count)
+                            self.ai_integration.setup_default_ai(ai_count)
+                        elif selected_custom_map:
+                            # Load custom map
+                            custom_map = self.map_selector.load_custom_map(selected_custom_map)
+                            if custom_map:
+                                self.game_state.map = custom_map
+                                self.game_state.selected_map_type = None  # Custom map
+                                self.game_state.ai_player_count = ai_count
+                                self.game_state.phase = GamePhase.SETUP
+                                self.game_state.initialize_game()
+                                self.ai_integration.setup_default_ai(ai_count)
             elif self.game_state.phase == GamePhase.PLAYING:
                 # Handle territory clicks
                 territory = self.renderer.get_territory_at_position(event.pos, self.game_state.map)
@@ -617,6 +658,10 @@ class BattleGame:
         if self.game_state.phase == GamePhase.MAP_SELECTION:
             # Render map selector
             self.map_selector.render(self.renderer.screen)
+        elif self.game_state.phase == GamePhase.MAP_EDITOR:
+            # Render map editor
+            if self.map_editor:
+                self.map_editor.render()
         elif self.game_state.phase == GamePhase.PLAYING:
             # Render the game
             current_player = self.game_state.get_current_player()
@@ -627,6 +672,61 @@ class BattleGame:
             current_player = self.game_state.get_current_player()
             game_status = self.game_state.get_game_status()
             self.renderer.render_game(self.game_state.map, current_player, game_status)
+    
+    def start_map_editor(self) -> None:
+        """Start the map editor."""
+        self.map_editor = MapEditor()
+        self.game_state.phase = GamePhase.MAP_EDITOR
+    
+    def _load_custom_scenario(self, scenario_filename: str) -> None:
+        """Load a custom scenario and start the game."""
+        print(f"Loading custom scenario: {scenario_filename}")
+        
+        # Load the custom map
+        custom_map = self.map_selector.load_custom_map(scenario_filename)
+        if custom_map:
+            ai_count = self.map_selector.get_ai_player_count()
+            
+            # Set up the game with the custom map
+            self.game_state.map = custom_map
+            self.game_state.selected_map_type = None  # Custom map
+            self.game_state.ai_player_count = ai_count
+            self.game_state.phase = GamePhase.SETUP
+            
+            # Initialize game state for custom map (skip map creation)
+            print("=== CUSTOM SCENARIO INITIALIZATION ===")
+            print(f"Using custom map with {len(custom_map.get_all_territories())} territories")
+            
+            # Set up players
+            print("Setting up players...")
+            self.game_state.player_manager.setup_default_players(ai_count)
+            players = self.game_state.player_manager.get_all_players()
+            for player in players:
+                print(f"  {player.name} ({player.player_type.value})")
+            
+            # Distribute territories randomly
+            print("Distributing territories...")
+            self.game_state._distribute_territories()
+            
+            # Set initial armies
+            print("Setting initial armies...")
+            self.game_state._set_initial_armies()
+            
+            # Set up AI integration
+            self.ai_integration.setup_default_ai(ai_count)
+            
+            # Start the game
+            self.game_state.phase = GamePhase.PLAYING
+            self.game_state.turn_count = 1
+            self.game_state.current_player_index = 0
+            
+            current_player = self.game_state.get_current_player()
+            print(f"Game started! First player: {current_player.name}")
+            print(f"Turn #{self.game_state.turn_count}")
+            
+            print(f"✓ Custom scenario '{scenario_filename}' loaded successfully!")
+        else:
+            print(f"✗ Failed to load custom scenario '{scenario_filename}'")
 
 
 def main():

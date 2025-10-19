@@ -1,0 +1,100 @@
+{
+  "territories": [
+    {
+      "id": "A",
+      "name": "North",
+      "x": 300,
+      "y": 100
+    },
+    {
+      "id": "B",
+      "name": "Northeast",
+      "x": 500,
+      "y": 200
+    },
+    {
+      "id": "C",
+      "name": "Southeast",
+      "x": 500,
+      "y": 400
+    },
+    {
+      "id": "D",
+      "name": "South",
+      "x": 300,
+      "y": 500
+    },
+    {
+      "id": "E",
+      "name": "Southwest",
+      "x": 100,
+      "y": 400
+    },
+    {
+      "id": "F",
+      "name": "Northwest",
+      "x": 100,
+      "y": 200
+    }
+  ],
+  "connections": [
+    [
+      "A",
+      "F"
+    ],
+    [
+      "A",
+      "B"
+    ],
+    [
+      "B",
+      "C"
+    ],
+    [
+      "C",
+      "D"
+    ],
+    [
+      "D",
+      "E"
+    ],
+    [
+      "E",
+      "F"
+    ]
+  ],
+  "continents": [
+    {
+      "id": "north_america",
+      "name": "North America",
+      "territory_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        100,
+        150,
+        200
+      ],
+      "strategic_value": 0.6
+    },
+    {
+      "id": "europe",
+      "name": "Europe",
+      "territory_ids": [
+        "D",
+        "E",
+        "F"
+      ],
+      "bonus_armies": 2,
+      "color": [
+        200,
+        100,
+        100
+      ],
+      "strategic_value": 0.6
+    }
+  ]
+}

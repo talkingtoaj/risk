@@ -1,0 +1,35 @@
+{
+  "territories": [
+    {
+      "id": "test1",
+      "name": "Test Territory 1",
+      "x": 100,
+      "y": 100,
+      "armies": 1,
+      "owner": "player1",
+      "continent": "test_continent"
+    },
+    {
+      "id": "test2", 
+      "name": "Test Territory 2",
+      "x": 200,
+      "y": 100,
+      "armies": 1,
+      "owner": "player1",
+      "continent": "test_continent"
+    }
+  ],
+  "edges": [
+    {
+      "from": "test1",
+      "to": "test2"
+    }
+  ],
+  "continents": [
+    {
+      "id": "test_continent",
+      "name": "Test Continent",
+      "bonus_armies": 2
+    }
+  ]
+}

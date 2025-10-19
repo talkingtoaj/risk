@@ -11,8 +11,12 @@ from game.continent import Continent
 class Renderer:
     """Handles all pygame rendering for the game."""
     
-    def __init__(self, width: int = 800, height: int = 780):  # Increased height by 30% (600 * 1.3 = 780)
-        pygame.init()
+    def __init__(self, width: int = 1000, height: int = 800):  # Fixed: 1000 wide, 800 tall
+        # Initialize only the pygame subsystems we actually use
+        pygame.display.init()  # Graphics subsystem
+        pygame.font.init()     # Font subsystem
+        # Skip pygame.mixer.init() - we don't use audio
+        
         self.width = width
         self.height = height
         self.screen = pygame.display.set_mode((width, height))
