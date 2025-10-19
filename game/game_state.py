@@ -180,26 +180,16 @@ class GameState:
         # Ensure we don't attack with more armies than available
         armies = min(armies, from_territory.armies - 1)
         
-        # Simple battle resolution (can be made more complex later)
-        attacker_dice = min(armies, 3)  # Max 3 dice for attacker
-        defender_dice = min(to_territory.armies, 2, attacker_dice)  # Max 2 dice for defender, but never more than attacker
+        # Use shared battle resolution logic
+        from .battle_resolution import resolve_battle
+        battle_result = resolve_battle(armies, to_territory.armies)
         
-        print(f"  🎲 Attacker rolls {attacker_dice} dice, Defender rolls {defender_dice} dice")
+        attacker_losses = battle_result["attacker_losses"]
+        defender_losses = battle_result["defender_losses"]
+        attacker_rolls = battle_result["attacker_rolls"]
+        defender_rolls = battle_result["defender_rolls"]
         
-        # Roll dice (simplified - in real RISK you'd roll actual dice)
-        import random
-        attacker_rolls = sorted([random.randint(1, 6) for _ in range(attacker_dice)], reverse=True)
-        defender_rolls = sorted([random.randint(1, 6) for _ in range(defender_dice)], reverse=True)
-        
-        attacker_losses = 0
-        defender_losses = 0
-        
-        # Compare dice
-        for i in range(min(len(attacker_rolls), len(defender_rolls))):
-            if attacker_rolls[i] > defender_rolls[i]:
-                defender_losses += 1
-            else:
-                attacker_losses += 1
+        print(f"  🎲 Attacker rolls {len(attacker_rolls)} dice, Defender rolls {len(defender_rolls)} dice")
         
         # Apply losses
         new_from_armies = from_territory.armies - attacker_losses

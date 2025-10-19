@@ -1,280 +1,169 @@
-# ANIMATION IMPLEMENTATION PLAN
+# RISK Game - Smart AI Implementation Plan
 
-## Overview
-This plan outlines the implementation of attack and reinforcement animations for the Risk game. The animations will be time-based, non-blocking, and rendered at 60 FPS.
-
-## Current Architecture Analysis
-
-### Key Files and Components:
-- **`main.py`**: Contains `BattleGame` class with game loop running at 60 FPS
-  - `_execute_attack()`: Hook point for attack animations (line ~217)
-  - `_execute_reinforcement()`: Hook point for reinforcement animations (line ~261)
-  - `_render_game()`: Calls renderer (line ~656)
-  - `run()`: Main game loop with `clock.tick(60)` (line ~52-73)
-
-- **`graphics/renderer.py`**: Handles all pygame rendering
-  - `render_game()`: Main render method (line ~44)
-  - `_render_territories()`: Renders territory circles with radius 30 (line ~75)
-  - `_render_connections()`: Renders edges between territories (line ~59)
-  - Territory circles: radius = 30px
-  - Edge lines: width = 2px
-
-- **`game/player.py`**: Player data with RGB color tuples
-  - Human player: (255, 0, 0) - Red
-  - AI colors: Blue, Green, Yellow, Purple
-
-- **`game/map.py`**: Territory data with x, y positions
-
-## Animation Requirements
-
-### Attack Animation (Total: 0.7 seconds)
-1. **Source Expand Black** (0.2s): Black circle expands from 0 to territory radius (30px) in source territory
-2. **Source Recolor** (0.1s): Player color circle expands from 0 to 30px in source territory
-3. **Traveling Dot** (0.2s): Small circle (6px diameter = 3x edge width) travels along edge from source to target
-4. **Target Flash** (0.2s): Target territory flashes black twice (4 state changes: black → normal → black → normal)
-
-### Reinforcement Animation (Total: 0.2 seconds)
-1. **Traveling Dot** (0.2s): Small circle (6px diameter) travels along edge from source to target
-
-## Design Approach
-
-### 1. Animation System Architecture
-
-Create a new file: **`graphics/animation_manager.py`**
-
-```python
-class Animation:
-    """Base class for animations"""
-    - start_time: int (milliseconds)
-    - duration: int (milliseconds)
-    - is_finished() -> bool
-    - update(current_time: int) -> None
-    - render(screen: pygame.Surface, renderer: Renderer) -> None
-
-class CircleExpandAnimation(Animation):
-    """Expanding circle animation"""
-    - center: (x, y)
-    - max_radius: float
-    - color: (r, g, b)
-    - Interpolates radius from 0 to max_radius over duration
-
-class TravelingDotAnimation(Animation):
-    """Dot traveling along edge"""
-    - start_pos: (x, y)
-    - end_pos: (x, y)
-    - radius: int
-    - color: (r, g, b)
-    - Interpolates position from start to end using linear interpolation
-
-class FlashAnimation(Animation):
-    """Territory flashing animation"""
-    - territory_id: str
-    - flash_count: int (2 = 4 state changes)
-    - Alternates between black and normal rendering
-
-class SequenceAnimation(Animation):
-    """Runs animations in sequence"""
-    - animations: List[Animation]
-    - Plays animations one after another
-
-class AnimationManager:
-    """Manages all active animations"""
-    - active_animations: List[Animation]
-    - pending_animations: Queue[Animation]
-    - add_animation(animation: Animation)
-    - update(current_time: int)
-    - render(screen: pygame.Surface, renderer: Renderer)
-    - is_playing() -> bool  # True if any animation active
-    - clear()
-```
-
-### 2. Integration Points
-
-**In `main.py` - BattleGame class:**
-
-1. Add to `__init__()`:
-   ```python
-   from graphics.animation_manager import AnimationManager
-   self.animation_manager = AnimationManager()
-   ```
-
-2. Modify `_execute_attack()` (after line 235):
-   ```python
-   # Before calling self.game_state.attack()
-   # Create attack animation sequence
-   attack_anim = self._create_attack_animation(
-       from_territory, to_territory, current_player
-   )
-   self.animation_manager.add_animation(attack_anim)
-   ```
-
-3. Modify `_execute_reinforcement()` (after line 283):
-   ```python
-   # Before executing the move
-   # Create reinforcement animation
-   reinforce_anim = self._create_reinforcement_animation(
-       from_territory, to_territory, current_player
-   )
-   self.animation_manager.add_animation(reinforce_anim)
-   ```
-
-4. Modify `_update_game()` (around line 635):
-   ```python
-   # Update animations
-   current_time = pygame.time.get_ticks()
-   self.animation_manager.update(current_time)
-   ```
-
-5. Modify `_render_game()` (after line 669):
-   ```python
-   # Render animations on top
-   self.animation_manager.render(
-       self.renderer.screen, self.renderer
-   )
-   ```
-
-6. Add helper methods:
-   ```python
-   def _create_attack_animation(self, from_terr, to_terr, player) -> Animation
-   def _create_reinforcement_animation(self, from_terr, to_terr, player) -> Animation
-   ```
-
-**In `graphics/renderer.py`:**
-
-1. Add helper methods for animation rendering:
-   ```python
-   def render_circle_at(self, pos, radius, color, width=0)
-   def render_territory_flash(self, territory, is_black: bool)
-   ```
-
-### 3. Animation Timing Details
-
-All timing uses `pygame.time.get_ticks()` which returns milliseconds since pygame init.
-
-**Attack Animation Sequence:**
-- Animation 1: CircleExpandAnimation (black, 200ms)
-- Animation 2: CircleExpandAnimation (player color, 100ms)  
-- Animation 3: TravelingDotAnimation (player color, 200ms)
-- Animation 4: FlashAnimation (2 flashes, 200ms total = 50ms per state)
-
-**Reinforcement Animation:**
-- Animation: TravelingDotAnimation (player color, 200ms)
-
-### 4. Implementation Steps
-
-**Phase 1: Core Animation System**
-1. Create `graphics/animation_manager.py`
-   - Implement `Animation` base class
-   - Implement `AnimationManager` class
-   
-2. Create `graphics/animations.py`
-   - Implement `CircleExpandAnimation`
-   - Implement `TravelingDotAnimation`
-   - Implement `FlashAnimation`
-   - Implement `SequenceAnimation`
-
-**Phase 2: Integration**
-3. Modify `main.py`:
-   - Add `AnimationManager` to `BattleGame.__init__()`
-   - Add animation updates in `_update_game()`
-   - Add animation rendering in `_render_game()`
-   - Add `_create_attack_animation()` helper
-   - Add `_create_reinforcement_animation()` helper
-   - Hook animations into `_execute_attack()`
-   - Hook animations into `_execute_reinforcement()`
-
-4. Extend `graphics/renderer.py`:
-   - Add `render_circle_at()` helper method
-   - Add `render_territory_flash()` helper method
-   - Add `get_player_color()` method to retrieve player colors
-
-**Phase 3: Synchronization**
-5. Handle game state changes during animations:
-   - Option A: Block game actions while animation plays (simplest)
-   - Option B: Queue actions and execute after animation (preferred)
-   - Modify click handlers to check `animation_manager.is_playing()`
-
-6. Handle AI turns during animations:
-   - Prevent AI from acting while animation plays
-   - Add check in `_trigger_ai_turn()`
-
-**Phase 4: Polish**
-7. Test with various scenarios:
-   - Human vs AI attacks
-   - AI vs AI attacks  
-   - Reinforcement moves
-   - Rapid successive actions
-   - Map editor compatibility
-
-8. Fine-tune timing and visual appeal:
-   - Adjust animation speeds if needed
-   - Ensure smooth interpolation
-   - Handle edge cases (overlapping animations, etc.)
-
-## Technical Details
-
-### Interpolation Math
-For smooth animations, use linear interpolation:
-
-```python
-progress = (current_time - start_time) / duration  # 0.0 to 1.0
-value = start_value + (end_value - start_value) * progress
-```
-
-For traveling dot:
-```python
-x = start_x + (end_x - start_x) * progress
-y = start_y + (end_y - start_y) * progress
-```
-
-### Rendering Order
-1. Background
-2. Connections (edges)
-3. Territories
-4. UI
-5. **Animations** (on top of everything)
-6. pygame.display.flip()
-
-### Color Constants
-- Black: (0, 0, 0)
-- Dot radius: 6 pixels (3x edge width of 2px)
-- Territory radius: 30 pixels (from renderer.territory_radius)
-
-## Files to Create/Modify
-
-### New Files:
-- `graphics/animation_manager.py` (~150 lines)
-- `graphics/animations.py` (~250 lines)
-
-### Modified Files:
-- `main.py` (~50 lines added/modified)
-- `graphics/renderer.py` (~30 lines added)
-
-### Testing:
-- Create `tests/test_animations.py` for unit tests
-- Test animation timing, interpolation, sequencing
-
-## Risk Mitigation
-
-1. **Performance**: Animations run at 60 FPS, minimal computation (just interpolation)
-2. **Thread Safety**: All animation code runs in main game loop (single-threaded)
-3. **State Consistency**: Game state updates happen BEFORE animation starts
-4. **User Experience**: Animations are short (0.2-0.7s) to keep game responsive
-
-## Success Criteria
-
-- [ ] Attack animation plays for all attacks (human and AI)
-- [ ] Reinforcement animation plays for all reinforcements
-- [ ] Animations are smooth (no jitter)
-- [ ] Animations don't block game indefinitely
-- [ ] Multiple animations can be queued
-- [ ] Game remains playable at 60 FPS during animations
-- [ ] Code is well-structured and maintainable
+## Current Codebase Structure
+- **Army Allocation**: `game/army_calculator.py` - `calculate_base_armies()` function
+- **Combat Resolution**: `game/game_state.py` - `attack()` method (lines 172-222)
+- **AI System**: 
+  - `game/ai_integration.py` - AI agent registration and integration
+  - `game/random_ai.py` - Current random AI implementation
+  - `game/action_generator.py` - Generates available actions
+  - `game/ai_interface.py` - AI interface definitions
+- **Combat Mechanics**: RISK-style dice rolling (max 3 attacker dice, max 2 defender dice)
 
 ---
 
-## ORIGINAL REQUIREMENTS (for reference):
+## Task 2: Create Combat Probability Calculator
+**New File**: `game/combat_probability.py`
 
-Attack animation: The starting territory, let us draw a circle within the territory circle of black which expands to the radius of the territory. This takes around 0.2 seconds. Then we draw a circle of the player's color which expands to the radius recoloring it the player's color, this takes around 0.1 sec. Then we have a tiny circle 3x the width of the edge line width, which travels from the source end of the edge to the target end of the edge. This circle should be the player's color. This should take 0.2 sec. Then finally, we flash the target territory twice (ie draw it all black, then draw it the original way, then black again, then the original way), this should take 0.2 sec.
+### 2a. Simulate Small Army Battles (2v1 through 10v10)
+- Create function `simulate_battle(attacker_count, defender_count, num_simulations=1000)`
+- Use actual RISK dice rules from `game_state.py:attack()`:
+  - Attacker rolls min(attacker_count, 3) dice
+  - Defender rolls min(defender_count, 2) dice
+  - Compare highest dice, ties go to defender
+- Simulate each permutation 1,000 times
+- Return: `{"attacker_win_prob": float, "avg_attacker_losses": float, "avg_defender_losses": float}`
 
-Reinforcement animation: For this, we have the animation of a dot moving along the edge, but nothing else.
+### 2b. Generate Hardcoded Small Army Table
+- Create function `generate_small_army_table()` that simulates all (a, d) where 2 ≤ a ≤ 10, 1 ≤ d ≤ 10
+- Store results in nested dict: `SMALL_ARMY_TABLE[attacker][defender] = probability_data`
+- This table will be hardcoded in the file for fast lookup
+- **Note**: Single attacker (1v1, 1vN) cannot attack per RISK rules, so skip these
+
+### 2c. Generate Ratio-Based Large Army Table
+- For armies > 10, use ratio-based approximation
+- Create table for ratios: (1v1) (1v2) (1v3) (1v4) (1v5) (2v1) (2v2) (2v3) (2v4) (2v5) (3v1) (3v2) (3v3) (3v4) (3v5) (4v1) (4v2) (4v3) (4v4) (4v5) (5v1) (5v2) (5v3) (5v4) (5v5)
+- Simulate with larger armies that maintain these ratios (e.g., 100v20 for 5v1 ratio, 40v100 for 2v5 ratio etc)
+- Store in `RATIO_TABLE[(attacker_ratio, defender_ratio)] = probability_data`
+
+### 2d. Probability Lookup Function
+```python
+def get_attack_win_probability(attacker_armies, defender_armies) -> float:
+    """
+    Get probability of attacker winning the battle.
+    
+    - If both armies ≤ 10: use SMALL_ARMY_TABLE
+    - If either army > 10: calculate ratio, find closest in RATIO_TABLE
+    - Returns float between 0.0 and 1.0
+    """
+```
+
+### 2e. Helper Function for Ratio Matching
+```python
+def find_closest_ratio(attacker_armies, defender_armies) -> tuple:
+    """
+    For large armies, find closest ratio in RATIO_TABLE.
+    Example: 42 vs 5 → ratio 8.4:1 → closest is (5, 1) → return (5, 1)
+    """
+```
+
+---
+
+## Task 3: Create Strategic AI with Scoring System
+**New File**: `game/strategic_ai.py`
+
+### 3a. Attack Move Scoring
+```python
+def score_attack_move(from_territory, to_territory, game_state) -> float:
+    """
+    Score an attack move based on win probability.
+    
+    1. Get armies: attacker_armies = from_territory.armies - 1 (leave 1 behind)
+    2. Get defender_armies = to_territory.armies
+    3. win_prob = get_attack_win_probability(attacker_armies, defender_armies)
+    4. Consider territory value (continent control, strategic position)
+    5. Return composite score
+    """
+```
+
+**Scoring factors**:
+- Win probability (primary factor): weight 0.5
+- Territory strategic value: weight 0.3 (from existing `ai_strategy.py`)
+- Continent completion bonus: weight 0.2
+- Penalty for risky attacks (< 30% win chance): -0.3
+
+### 3b. Reinforcement Move Scoring
+```python
+def score_reinforcement_move(from_territory, to_territory, game_state) -> float:
+    """
+    Score a reinforcement move based on change in loss probability.
+    
+    For source territory (T1):
+    1. Find largest adjacent enemy territory (T5)
+    2. source_loss_start = 1 - get_attack_win_probability(T5.armies, T1.armies)
+    3. source_loss_end = 1 - get_attack_win_probability(T5.armies, T1.armies - move_amount)
+    
+    For target territory (T2):
+    4. Find largest adjacent enemy territory (T6)
+    5. target_loss_start = 1 - get_attack_win_probability(T6.armies, T2.armies)
+    6. target_loss_end = 1 - get_attack_win_probability(T6.armies, T2.armies + move_amount)
+    
+    Score calculation:
+    7. total_loss_start = source_loss_start + target_loss_start
+    8. total_loss_end = source_loss_end + target_loss_end
+    9. score = total_loss_start - total_loss_end  (positive = improvement)
+    
+    Return score (higher = better move)
+    """
+```
+
+### 3c. Strategic AI Class
+```python
+class StrategicAI:
+    """
+    Strategic AI that uses probability calculations.
+    Follows same interface as RandomAI.
+    """
+    agent_id: str = "strategic_ai"
+    agent_name: str = "Strategic AI"
+    
+    def get_move(self, game_state: GameState) -> Action:
+        """
+        1. Score all attack actions
+        2. Score all reinforcement actions
+        3. Choose best scoring action
+        4. If no good actions (all scores < threshold), EndTurnAction()
+        """
+    
+    def should_take_additional_action(self, game_state: GameState) -> bool:
+        """
+        Take additional action if:
+        - Best available action has score > 0.3 (decent win chance)
+        - Random chance 50% (less aggressive than random AI)
+        """
+```
+
+---
+
+## Task 4: Integrate Strategic AI into Game
+**Modify**: `game/ai_integration.py`
+
+### 4a. Import Strategic AI
+```python
+from .strategic_ai import StrategicAI
+```
+
+### 4b. Modify `setup_default_ai()` Method
+```python
+def setup_default_ai(self, num_ai_players: int = 1) -> None:
+    """Set up AI players with random assignment of intelligence types"""
+    import random
+    
+    self.ai_agents.clear()
+    
+    for i in range(num_ai_players):
+        ai_id = f"ai{i + 1}"
+        
+        # Randomly choose AI type (50/50 split)
+        if random.random() < 0.5:
+            ai_agent = RandomAI(additional_action_chance=0.7)
+            ai_agent.agent_id = ai_id
+            ai_agent.agent_name = f"Random AI {i + 1}"
+        else:
+            ai_agent = StrategicAI()
+            ai_agent.agent_id = ai_id
+            ai_agent.agent_name = f"Strategic AI {i + 1}"
+        
+        self.register_ai_agent(ai_agent)
+        print(f"  Created {ai_agent.agent_name}")
+```
