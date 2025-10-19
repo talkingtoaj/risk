@@ -1,67 +1,76 @@
-Turn: 186
+Turn: 156
 Current Player: Player 1
 Phase: playing
 Winner: null
 
 Territories:
-  T1 (T1): 1 armies, owner: ai3
+  T1 (T1): 3 armies, owner: player1
   T2 (T2): 3 armies, owner: player1
-  T3 (T3): 1 armies, owner: player1
-  T4 (T4): 1 armies, owner: player1
-  T5 (T5): 13 armies, owner: player1
-  T6 (T6): 12 armies, owner: player1
-  T7 (T7): 9 armies, owner: player1
-  T8 (T8): 7 armies, owner: player1
-  T9 (T9): 20 armies, owner: player1
-  T10 (T10): 78 armies, owner: player1
-  T11 (T11): 3 armies, owner: player1
-  T12 (T12): 1 armies, owner: player1
-  T13 (T13): 6 armies, owner: player1
-  T14 (T14): 8 armies, owner: player1
-  T17 (T17): 1 armies, owner: player1
+  T3 (T3): 7 armies, owner: ai1
+  T4 (T4): 9 armies, owner: ai4
+  T5 (T5): 9 armies, owner: player1
+  T6 (T6): 8 armies, owner: player1
+  T7 (T7): 21 armies, owner: player1
+  T8 (T8): 17 armies, owner: player1
+  T9 (T9): 16 armies, owner: player1
+  T10 (T10): 2 armies, owner: player1
+  T11 (T11): 10 armies, owner: player1
+  T12 (T12): 25 armies, owner: ai2
+  T13 (T13): 15 armies, owner: player1
+  T14 (T14): 10 armies, owner: player1
+  T17 (T17): 8 armies, owner: player1
   T18 (T18): 1 armies, owner: player1
   T19 (T19): 1 armies, owner: player1
   T20 (T20): 1 armies, owner: player1
-  T21 (T21): 1 armies, owner: player1
+  T21 (T21): 26 armies, owner: player1
   T22 (T22): 1 armies, owner: player1
   T23 (T23): 1 armies, owner: player1
   T24 (T24): 1 armies, owner: player1
 
 Available Actions:
-  0: Attack T1 from T2 with 2 armies
-  1: Attack T1 from T10 with 3 armies
-  2: Reinforce T3 from T2 with 2 armies
-  3: Reinforce T11 from T2 with 2 armies
-  4: Reinforce T10 from T2 with 2 armies
-  5: Reinforce T18 from T5 with 12 armies
-  6: Reinforce T6 from T5 with 12 armies
-  7: Reinforce T5 from T6 with 11 armies
-  8: Reinforce T18 from T6 with 11 armies
-  9: Reinforce T7 from T6 with 11 armies
-  10: Reinforce T17 from T6 with 11 armies
-  11: Reinforce T14 from T7 with 8 armies
-  12: Reinforce T6 from T7 with 8 armies
-  13: Reinforce T8 from T7 with 8 armies
-  14: Reinforce T17 from T7 with 8 armies
-  15: Reinforce T14 from T8 with 6 armies
-  16: Reinforce T13 from T8 with 6 armies
-  17: Reinforce T9 from T8 with 6 armies
-  18: Reinforce T7 from T8 with 6 armies
-  19: Reinforce T13 from T9 with 19 armies
-  20: Reinforce T8 from T9 with 19 armies
-  21: Reinforce T2 from T10 with 77 armies
-  22: Reinforce T11 from T10 with 77 armies
-  23: Reinforce T22 from T10 with 77 armies
-  24: Reinforce T2 from T11 with 2 armies
-  25: Reinforce T10 from T11 with 2 armies
-  26: Reinforce T3 from T11 with 2 armies
-  27: Reinforce T12 from T11 with 2 armies
-  28: Reinforce T14 from T13 with 5 armies
-  29: Reinforce T9 from T13 with 5 armies
-  30: Reinforce T20 from T13 with 5 armies
-  31: Reinforce T8 from T13 with 5 armies
-  32: Reinforce T13 from T14 with 7 armies
-  33: Reinforce T8 from T14 with 7 armies
-  34: Reinforce T7 from T14 with 7 armies
-  35: Reinforce T17 from T14 with 7 armies
-  36: End turn
+  0: Attack T3 from T2 with 2 armies
+  1: Attack T12 from T11 with 3 armies
+  2: Attack T3 from T11 with 3 armies
+  3: Attack T12 from T21 with 3 armies
+  4: Reinforce T2 from T1 with 2 armies
+  5: Reinforce T10 from T1 with 2 armies
+  6: Reinforce T1 from T2 with 2 armies
+  7: Reinforce T11 from T2 with 2 armies
+  8: Reinforce T10 from T2 with 2 armies
+  9: Reinforce T6 from T5 with 8 armies
+  10: Reinforce T18 from T5 with 8 armies
+  11: Reinforce T18 from T6 with 7 armies
+  12: Reinforce T17 from T6 with 7 armies
+  13: Reinforce T7 from T6 with 7 armies
+  14: Reinforce T5 from T6 with 7 armies
+  15: Reinforce T6 from T7 with 20 armies
+  16: Reinforce T17 from T7 with 20 armies
+  17: Reinforce T8 from T7 with 20 armies
+  18: Reinforce T14 from T7 with 20 armies
+  19: Reinforce T14 from T8 with 16 armies
+  20: Reinforce T13 from T8 with 16 armies
+  21: Reinforce T7 from T8 with 16 armies
+  22: Reinforce T9 from T8 with 16 armies
+  23: Reinforce T13 from T9 with 15 armies
+  24: Reinforce T8 from T9 with 15 armies
+  25: Reinforce T1 from T10 with 1 armies
+  26: Reinforce T2 from T10 with 1 armies
+  27: Reinforce T22 from T10 with 1 armies
+  28: Reinforce T11 from T10 with 1 armies
+  29: Reinforce T2 from T11 with 9 armies
+  30: Reinforce T10 from T11 with 9 armies
+  31: Reinforce T8 from T13 with 14 armies
+  32: Reinforce T20 from T13 with 14 armies
+  33: Reinforce T14 from T13 with 14 armies
+  34: Reinforce T9 from T13 with 14 armies
+  35: Reinforce T7 from T14 with 9 armies
+  36: Reinforce T8 from T14 with 9 armies
+  37: Reinforce T17 from T14 with 9 armies
+  38: Reinforce T13 from T14 with 9 armies
+  39: Reinforce T6 from T17 with 7 armies
+  40: Reinforce T18 from T17 with 7 armies
+  41: Reinforce T7 from T17 with 7 armies
+  42: Reinforce T14 from T17 with 7 armies
+  43: Reinforce T24 from T21 with 25 armies
+  44: Reinforce T22 from T21 with 25 armies
+  45: End turn

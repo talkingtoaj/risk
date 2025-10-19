@@ -697,7 +697,9 @@ class BattleGame:
             # Render the game
             current_player = self.game_state.get_current_player()
             game_status = self.game_state.get_game_status()
-            self.renderer.render_game(self.game_state.map, current_player, game_status)
+            all_players = self.game_state.player_manager.get_all_players()
+            ai_integration = self.ai_integration
+            self.renderer.render_game(self.game_state.map, current_player, game_status, all_players, ai_integration)
             
             # Render animations on top - AFTER everything else
             self.animation_manager.render(self.renderer.screen, self.renderer)
@@ -705,7 +707,9 @@ class BattleGame:
             # Render game over screen
             current_player = self.game_state.get_current_player()
             game_status = self.game_state.get_game_status()
-            self.renderer.render_game(self.game_state.map, current_player, game_status)
+            all_players = self.game_state.player_manager.get_all_players()
+            ai_integration = self.ai_integration
+            self.renderer.render_game(self.game_state.map, current_player, game_status, all_players, ai_integration)
             
             # Render animations on top - AFTER everything else
             self.animation_manager.render(self.renderer.screen, self.renderer)

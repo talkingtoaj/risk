@@ -10,6 +10,7 @@ class RandomAI:
     """Random AI that makes random moves with chance of additional actions"""
     agent_id: str = "random_ai"
     agent_name: str = "Random AI"
+    personality_type: str = "random"
     
     def __init__(self, additional_action_chance: float = 0.7):
         self.additional_action_chance = additional_action_chance

@@ -7,6 +7,7 @@ from .action_generator import ActionGenerator
 from .game_state_converter import GameStateConverter
 from .action_executor import ActionExecutor
 from .random_ai import RandomAI
+from .strategic_ai import StrategicAI
 
 
 class AIIntegration:
@@ -99,13 +100,29 @@ class AIIntegration:
         return False
     
     def setup_default_ai(self, num_ai_players: int = 1) -> None:
-        """Set up default random AI for multiple players"""
-        # Clear existing AI agents
+        """Set up AI players with random assignment of intelligence types"""
+        import random
+        
         self.ai_agents.clear()
         
-        # Create and register AI agents for each AI player
+        print("🤖 AI Personality Assignment:")
+        
         for i in range(num_ai_players):
             ai_id = f"ai{i + 1}"
-            random_ai = RandomAI(additional_action_chance=0.7)
-            random_ai.agent_id = ai_id
-            self.register_ai_agent(random_ai)
+            
+            # Randomly choose AI type (50/50 split)
+            if random.random() < 0.5:
+                ai_agent = RandomAI(additional_action_chance=0.7)
+                ai_agent.agent_id = ai_id
+                ai_agent.agent_name = f"Random AI {i + 1}"
+                ai_agent.personality_type = "random"
+                personality = "🎲 Random (Stupid)"
+            else:
+                ai_agent = StrategicAI(additional_action_chance=0.95, debug=True)
+                ai_agent.agent_id = ai_id
+                ai_agent.agent_name = f"Strategic AI {i + 1}"
+                ai_agent.personality_type = "strategic"
+                personality = "🧠 Strategic (Calculated)"
+            
+            self.register_ai_agent(ai_agent)
+            print(f"  {ai_agent.agent_name}: {personality}")

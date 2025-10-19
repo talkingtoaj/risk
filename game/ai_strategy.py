@@ -4,8 +4,10 @@ AI Strategy for continent control and strategic decision making.
 from typing import List, Tuple, Optional, TYPE_CHECKING
 import random
 
+from .ai_interface import Continent, Territory
+
 if TYPE_CHECKING:
-    from .ai_interface import GameState, Continent, Territory
+    from .ai_interface import GameState
 
 
 def calculate_continent_value(continent: Continent, player_id: str, game_state: 'GameState') -> float:

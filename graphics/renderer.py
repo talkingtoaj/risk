@@ -4,7 +4,7 @@ Pygame rendering system for the battle game.
 import pygame
 from typing import Dict, List, Tuple, Optional
 from game.map import Map, Territory
-from game.player import Player
+from game.player import Player, PlayerType
 from game.continent import Continent
 
 
@@ -41,7 +41,7 @@ class Renderer:
         # Territory circle properties
         self.territory_radius = 30
     
-    def render_game(self, game_map: Map, current_player: Optional[Player], game_status: Dict) -> None:
+    def render_game(self, game_map: Map, current_player: Optional[Player], game_status: Dict, all_players: Optional[List[Player]] = None, ai_integration = None) -> None:
         """Render the entire game state."""
         self.screen.fill(self.colors['background'])
         
@@ -49,10 +49,10 @@ class Renderer:
         self._render_connections(game_map)
         
         # Render territories
-        self._render_territories(game_map)
+        self._render_territories(game_map, all_players)
         
         # Render UI
-        self._render_ui(current_player, game_status)
+        self._render_ui(current_player, game_status, all_players, ai_integration)
         
         # Don't flip here - let main loop handle it after animations
     
@@ -72,27 +72,27 @@ class Renderer:
                     end_pos = (connected_territory.x, connected_territory.y)
                     pygame.draw.line(self.screen, connection_color, start_pos, end_pos, 2)
     
-    def _render_territories(self, game_map: Map) -> None:
+    def _render_territories(self, game_map: Map, all_players: Optional[List[Player]] = None) -> None:
         """Render all territories on the map."""
         for territory in game_map.get_all_territories():
-            self._render_territory(territory, game_map)
+            self._render_territory(territory, game_map, all_players)
     
-    def _render_territory(self, territory: Territory, game_map: Map) -> None:
+    def _render_territory(self, territory: Territory, game_map: Map, all_players: Optional[List[Player]] = None) -> None:
         """Render a single territory."""
         # Determine territory color based on owner
         if territory.owner:
-            # Get player color (simplified - would need player manager in real implementation)
-            if territory.owner == "player1":
-                color = (255, 100, 100)  # Red
-            elif territory.owner == "ai1":
-                color = (100, 100, 255)  # Blue
-            else:
-                color = self.colors['territory_default']
+            # Find the player by ID to get their actual color
+            player_color = self.colors['territory_default']  # Default to grey
+            if all_players:
+                for player in all_players:
+                    if player.id == territory.owner:
+                        player_color = player.color
+                        break
         else:
-            color = self.colors['territory_default']
+            player_color = self.colors['territory_default']
         
         # Draw territory circle
-        pygame.draw.circle(self.screen, color, (territory.x, territory.y), self.territory_radius)
+        pygame.draw.circle(self.screen, player_color, (territory.x, territory.y), self.territory_radius)
         
         # Draw territory border with continent color
         border_color = self._get_territory_border_color(territory.id, game_map)
@@ -103,28 +103,64 @@ class Renderer:
         name_rect = name_text.get_rect(center=(territory.x, territory.y - 40))
         self.screen.blit(name_text, name_rect)
         
-        # Draw army count
-        army_text = self.font_medium.render(str(territory.armies), True, self.colors['text'])
+        # Draw army count in black
+        army_text = self.font_medium.render(str(territory.armies), True, (0, 0, 0))  # Black text
         army_rect = army_text.get_rect(center=(territory.x, territory.y))
         self.screen.blit(army_text, army_rect)
     
-    def _render_ui(self, current_player: Optional[Player], game_status: Dict) -> None:
+    def _render_ui(self, current_player: Optional[Player], game_status: Dict, all_players: Optional[List[Player]] = None, ai_integration = None) -> None:
         """Render the game UI."""
         # Current player info
         if current_player:
             player_text = f"Current Player: {current_player.name}"
-            player_surface = self.font_medium.render(player_text, True, self.colors['text'])
+            # Use player's color for the text
+            player_color = current_player.color if hasattr(current_player, 'color') else self.colors['text']
+            player_surface = self.font_medium.render(player_text, True, player_color)
             self.screen.blit(player_surface, (10, 10))
+            
+            # Other players info
+            if all_players and len(all_players) > 1:
+                other_players = [p for p in all_players if p.id != current_player.id]
+                if other_players:
+                    # Render "Other players: " prefix
+                    x_offset = 10
+                    y_offset = 35
+                    
+                    prefix_text = "Other players: "
+                    prefix_surface = self.font_medium.render(prefix_text, True, self.colors['text'])
+                    self.screen.blit(prefix_surface, (x_offset, y_offset))
+                    x_offset += prefix_surface.get_width()
+                    
+                    # Render each player name in their color with personality indicator
+                    for i, player in enumerate(other_players):
+                        player_color = player.color if hasattr(player, 'color') else self.colors['text']
+                        separator = ", " if i > 0 else ""
+                        
+                        # Determine personality indicator
+                        personality_indicator = ""
+                        if player.player_type == PlayerType.AI and ai_integration:
+                            # Get AI agent for this player
+                            ai_agent = ai_integration.ai_agents.get(player.id)
+                            if ai_agent:
+                                if ai_agent.personality_type == "strategic":
+                                    personality_indicator = " (S)"
+                                elif ai_agent.personality_type == "random":
+                                    personality_indicator = " (-)"
+                        
+                        name_text = separator + player.name + personality_indicator
+                        name_surface = self.font_medium.render(name_text, True, player_color)
+                        self.screen.blit(name_surface, (x_offset, y_offset))
+                        x_offset += name_surface.get_width()
         
         # Turn count
         turn_text = f"Turn: {game_status.get('turn_count', 0)}"
         turn_surface = self.font_medium.render(turn_text, True, self.colors['text'])
-        self.screen.blit(turn_surface, (10, 40))
+        self.screen.blit(turn_surface, (10, 70))
         
         # Game phase
         phase_text = f"Phase: {game_status.get('phase', 'unknown')}"
         phase_surface = self.font_medium.render(phase_text, True, self.colors['text'])
-        self.screen.blit(phase_surface, (10, 70))
+        self.screen.blit(phase_surface, (10, 100))
         
         # Continent information (if available)
         if 'continents' in game_status:

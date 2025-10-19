@@ -42,6 +42,7 @@ class Player:
     color: Tuple[int, int, int]
     territories_owned: Tuple[str, ...]
     total_armies: int
+    personality: Optional[str] = None  # "strategic" or "random" for AI players
 
 
 @dataclass(frozen=True)
@@ -166,6 +167,7 @@ class AIAgent(Protocol):
     """Protocol for AI agents - simple and pythonic"""
     agent_id: str
     agent_name: str
+    personality_type: str  # "strategic" or "random"
     
     def get_move(self, game_state: GameState) -> Action:
         """Get the next move for this AI agent"""
