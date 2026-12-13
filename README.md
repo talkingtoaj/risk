@@ -33,8 +33,7 @@ A turn-based strategy game inspired by RISK, built with pygame and Python. Featu
 ## Running the Game
 
 ```bash
-source venv/bin/activate
-python main.py
+uv run python main.py
 ```
 
 ## Game Controls
